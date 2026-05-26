@@ -1,0 +1,1098 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{ifpdf}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{soul} 
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{colortbl}
+\usepackage[table]{xcolor}
+\usepackage{pifont}
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+\usepackage{authblk}
+\usepackage{nopageno}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{bbm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,shapes.multipart,shadows.blur}
+
+\newcommand{\seceff}{s} %security effort variable
+\newcommand{\psec}{p_{\mathrm{sec}}}%security power consumption
+\newcommand{\vis}{v}%attacker visibility / observation index
+
+% Adjust margins
+ \geometry{
+ a4paper,
+ total={170mm,257mm},
+ left=20mm,
+ top=20mm,
+ bottom = 45mm
+ }
+
+\begin{document}
+\thispagestyle{empty}
+
+
+\title{Cross-Layer Security-Aware SWIPT in UAV-Assisted Energy-Constrained IoT Networks \\
+}
+
+\author{Vishalya P. Sooriarachchi, Yakubu Tsado (Member, IEEE), Dushantha Nalin K. Jayakody (Senior Member, IEEE), Bamidele Adebisi (Senior Member, IEEE), 
+
+\thanks{This work was funded by national funds through FCT – Fundação para a Ciência e a Tecnologia, I.P., under projects/supports UID/6486/2025, UID/PRR/6486/2025, and UID/PRR2/06486/2025 and URLLC-UAV (2023.08191.CEECIND), by the Scheme for Promotion of Academic and Research Collaboration (SPARC), via SPARC/2024-2025/NXTG/P3524, by the COFAC (University of Lusófona University), via QUARTZ,  and by the European Commission via Marie Skłodowska-Curie Actions (MSCA) as part of the project REMARKABLE (No. 101086387) and  the Engineering and Physical Sciences Research Council [Grant number EP/X039021/1]. }
+\thanks{V. P. Sooriarachchi and D. N. K. Jayakody are with COPELABS, Lusófona University, 1749-024 Lisbon, Portugal, and also with INOV-INESC,  Universidade de Lisboa, R. Alves Redol 9, 1000-029, Lisbon, Portugal (e-mail: a22211643@alunos.ulht.pt; dushantha.jayakody@ulusofona.pt).}
+\thanks{D. N. K. Jayakody is also with the Center for Excellence in Intelligent, Electronics \& Telematics (CIET), Faculty of Engineering, Sri Lanka Institute of Information Technology, Malabe 10115, Sri Lanka.}
+\thanks{Yakubu Tsado is with the Department of Computing & Mathematics, Manchester Metropolitan University}
+\thanks{Bamidele Adebisi is with the Department of Engineering, Manchester Metropolitan University
+}}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+Cyber-security in energy-constrained wireless sensor networks (WSNs) is largely decoupled from physical-layer resource control problems, where almost all existing approaches typically treat security as a static constraint, secrecy metric, or an external intrusion detection mechanism. This study introduces a cyber-physical security framework, where the attack exposure for the sensor nodes is modeled as a continuous-time hazard process explicitly coupled with communication activities including the intensity of the information decoding, the visibility of the adversary, and the energy of the device.   Within this framework, cyber-security becomes a controllable network variable rather than an external overlay.
+We develop a cross-layer optimization formulation that jointly regulates physical-layer simultaneous wireless information and power transfer (SWIPT) power split and medium-access activity to maximize uplink throughput while ensuring long-term energy sustainability and bounded cumulative attack probability. A lightweight security-effort control variable is incorporated to capture the energy–security tradeoff associated with cyber hardening mechanisms. The resulting stochastic control problem accounts for nonlinear energy harvesting, contention-based uplink access, battery dynamics, and exposure accumulation.
+To enable practical deployment, a successive convex approximation (SCA) method is derived to obtain tractable solutions, and a lightweight TinyML-based policy approximation is proposed for real-time implementation. UAV-assisted SWIPT is adopted as a representative deployment architecture for centralized control and wireless energy delivery. The proposed framework establishes a unified foundation for cyber-aware resource management in energy-limited IoT networks, enabling proactive regulation of attack surface through physical and MAC-layer decisions.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cross-layer optimization, unmanned aerial vehicles, SWIPT, Security-aware communication.
+\end{IEEEkeywords}
+
+\IEEEpeerreviewmaketitle
+\thispagestyle{empty}
+\section{Introduction}
+
+\IEEEPARstart{T}{he} rapid proliferation of Internet-of-Things (IoT) deployments in rural, disaster-prone, and infrastructure-sparse environments has intensified the demand for communication architectures that are simultaneously energy-sustainable, adaptive, and secure. In such scenarios, unmanned aerial vehicles (UAVs) have become flexible aerial gateways capable of providing wireless connectivity on-demand and wireless power transfer (WPT) to spatially distributed low-power devices \cite{mozaffari2019tutorial, zeng2016wireless}. Taking advantage of their mobility and elevated vantage point, UAVs can dynamically establish favorable air-to-ground (A2G) links, extend coverage, and compensate for the absence of terrestrial infrastructure.
+
+Most IoT devices operating in these environments are severely energy constrained, relying on limited battery capacity or energy harvesting mechanisms. Simultaneous wireless information and power transfer (SWIPT) has therefore attracted considerable attention as a promising enabling technology, allowing IoT nodes to harvest radio-frequency (RF) energy while decoding information from the same received signal \cite{zhang2013mimo, ng2014wireless}. Practical SWIPT implementations rely on nonlinear RF to direct current (DC) conversion models to capture rectifier saturation effects, as demonstrated in \cite{boshkovska2015practical}. Recent studies have extended SWIPT to UAV-assisted IoT systems, jointly optimizing trajectory, power allocation, and scheduling to maximize throughput and harvested energy \cite{luo2021joint, zeng2017energy}. Despite these advances, most existing designs focus primarily on spectral and energy efficiency, treating security as an external constraint or an afterthought.
+
+Security remains a fundamental challenge in IoT systems due to device heterogeneity, limited computational capacity, and the broadcast nature of wireless communications. Comprehensive surveys such as \cite{iqbal2020analysis,survey2, survey3, survey4} highlight that IoT security is typically implemented via upper-layer mechanisms including authentication, encryption, and intrusion detection systems, often independently of physical-layer resource allocation. Physical-layer security techniques for SWIPT networks have been investigated to enhance secrecy capacity through beamforming or artificial noise \cite{nguyen2023physical, poor2017wireless}. However, these approaches generally model security as a static metric and do not capture the dynamic interplay between energy availability, medium-access activity, and cyber exposure.
+
+In practical UAV-assisted IoT deployments, transmission behavior itself directly influences cyber risk. Increased uplink activity improves data throughput, but simultaneously increases node visibility to adversaries and accelerates battery depletion, thus weakening embedded security mechanisms \cite{bilstm-s}. In contrast, aggressive energy harvesting reduces the fraction of received power allocated to information decoding, affecting communication reliability~\cite{uplink_security, link_security}. This intrinsic coupling between communication, energy dynamics, and cyber vulnerability is not captured by existing SWIPT or UAV-IoT optimization frameworks.
+
+Motivated by these observations, this work introduces a cross-layer security-aware SWIPT framework for UAV-assisted energy-constrained IoT networks. We represent cyber exposure through a state-dependent hazard process that captures how transmission intensity, SWIPT power-splitting decisions, adversary visibility, and battery state jointly influence instantaneous compromise intensity of the network. By embedding this cyber exposure model directly into a joint PHY–MAC optimization problem, security is treated as a controllable network variable rather than an external overlay. This approach enables simultaneous maximization of uplink throughput, long-term energy sustainability, and bounded attack probability.
+
+
+
+In existing studies, security is commonly implemented as an external intrusion detection system~\cite{khan2021markovids, survey2}, a separate layer~\cite{butun, sep_layer}, a fixed constraint~\cite{security_constraint}, or as a passive risk metric \cite{PLS}. 
+In the proposed approach, we consider security not to be a fixed threat but as a function that depends on the decode rate, the availability of energy, and the transmission rate. 
+Thus, we treat security as a design-level constraint that is coupled with energy conditions and network access, rather than an external condition.
+The main contributions of this study are:
+
+\begin{itemize}
+   \item  We propose a unified PHY–MAC optimization framework for UAV-assisted energy-constrained IoT networks, where physical-layer power splitting, MAC-layer access probability, and a security-effort control variable are jointly optimized under a state-dependent cyber hazard model. 
+   \item We formulate the resulting non-convex stochastic control problem and develop a successive convex approximation solution that analytically characterizes the optimal power-splitting and access-control policy under energy sustainability, collision constraints, and bounded cumulative attack probability. 
+   \item Finally, the study proposes a compact neural policy trained via supervised imitation of the successive convex approximation (SCA) solution, enabling microsecond-level inference on embedded UAV hardware. We validate its accuracy, latency, and robustness under out-of-distribution edge-case conditions.
+
+\end{itemize}
+
+The rest of this paper is structured as follows. First, a comprehensive literature survey is presented in Section~\ref{section2-literature review} and establishes the novelty of the presented model. The section \ref{section3-system model} introduces the system model including the channel model and operational mechanism, and section \ref{section4-problem formulation} formulates the optimization problem. Section \ref{section5-attack-aware resource optimization} introduces the proposed attack aware resource optimization algorithm, while Section \ref{section6-simultion results} presents the simulation results. Finally, Section~\ref{section7-conclusion} concludes the study. 
+
+
+\section{Related Work}\label{section2-literature review}
+
+\subsection{UAV-Assisted Wireless Communication and IoT Connectivity}
+
+UAVs have been widely investigated as flexible aerial platforms for wireless communications due to their mobility, adaptive altitude control, and favorable air-to-ground (A2G) propagation conditions. Early foundational work established probabilistic line-of-sight/non-line-of-sight channel models as functions of elevation angle and environmental parameters \cite{alhourani2014optimal}, forming the basis for most UAV communication studies. Comprehensive tutorials such as \cite{zeng2016wireless,mozaffari2019tutorial} survey UAV placement, trajectory optimization, and networking architectures.
+
+Trajectory optimization has been extensively studied to improve coverage and spectral efficiency \cite{uav}. In \cite{zeng2017energy}, UAV trajectories were optimized to minimize propulsion energy while maintaining communication quality. Multi-UAV systems were investigated in \cite{luo2021joint}, where joint three-dimensional trajectory planning and resource allocation enabled efficient data collection and wireless power transfer to IoT devices. Cooperative UAV swarms and mobility-aware A2G fading were analyzed in \cite{li2023air}, incorporating elevation-dependent Rician factors and Doppler effects.
+
+UAV-enabled IoT networks have also been explored for massive device connectivity, intermittent coverage, and delay-tolerant data harvesting. However, nearly all existing UAV–IoT frameworks assume benign environments and optimize metrics of the purely physical-layer such as throughput, coverage probability, or harvested energy~\cite{uav-security}. Security considerations are typically absent or treated implicitly, significantly limiting practical applicability in adversarial settings.
+
+\subsection{Simultaneous Wireless Information and Power Transfer}
+
+SWIPT has emerged as a key technology for enabling the perpetual operation of low-power wireless devices. The seminal MIMO SWIPT broadcasting framework in \cite{zhang2013mimo} characterized fundamental rate–energy tradeoffs in power-splitting architectures, while energy efficiency optimization was studied in \cite{ng2014wireless}. These works established SWIPT as a viable alternative to conventional battery-powered operation.
+
+Practical SWIPT implementations must account for nonlinear RF rectification effects. The sigmoidal energy harvesting model introduced in \cite{boshkovska2015practical} captures sensitivity thresholds and saturation behavior and is now widely adopted in SWIPT resource allocation studies. Subsequent work incorporated this nonlinear model into SWIPT networks enabled by UAV, demonstrating that joint trajectory and power control significantly improve harvested energy and uplink throughput \cite{luo2021joint}.
+
+Cross-layer SWIPT optimization has also been explored, where power splitting is jointly designed with transmission and scheduling policies \cite{yang2018swipt}. Nevertheless, these approaches generally assume cooperative devices and deterministic access, ignoring contention-based uplink activity and adversarial threats common in IoT deployments \cite{CNT1, CNT2}.
+
+\subsection{Physical-Layer Security in Wireless and SWIPT Systems}
+
+Physical-layer security exploits channel randomness and spatial diversity to protect wireless transmissions against passive eavesdroppers. A comprehensive theoretical overview is provided in \cite{poor2017wireless}. Secrecy-aware beamforming and artificial noise techniques have been proposed for multiuser systems \cite{zhou2014wiretap}, while cooperative relaying strategies were studied in SWIPT sensor networks \cite{nguyen2023physical}.
+
+Although effective in improving secrecy capacity, these methods generally model security as a static constraint and focus exclusively on signal-level confidentiality. They do not account for battery depletion, MAC-layer dynamics, or persistent attack exposure. Furthermore, most physical-layer security formulations assume continuous transmission and centralized scheduling, which are inconsistent with duty-cycled random access mechanisms used by energy-constrained IoT devices.
+
+%\subsection{IoT Security Architectures and Cyber Threat Modeling}
+
+IoT security has been extensively studied from the architectural, protocol, and system perspectives. Surveys such as \cite{iqbal2020analysis} highlight challenges related to authentication, key management, firmware integrity, and intrusion detection under severe resource constraints. Hardware-rooted trust models and secure execution environments have been proposed to improve device integrity \cite{jung2022secure}, while software-defined security frameworks attempt to dynamically adapt protection mechanisms.
+
+Cyber–physical security research further demonstrates that system vulnerability is strongly dependent on operational variables such as energy state and communication intensity \cite{mo2012cyber, CPS2}. However, these insights have rarely been integrated into wireless resource optimization. Most existing IoT security mechanisms operate independently of physical-layer control, failing to capture how transmission activity and battery depletion directly influence adversarial observability and attack success probability.
+
+\subsection{Cross-Layer Design in Energy-Constrained Networks}\label{csl}
+
+Cross-layer optimization has long been employed to improve energy efficiency and lifetime in wireless sensor networks. Early surveys such as \cite{akyildiz2002survey, CSL2, JP2} emphasized joint PHY–MAC adaptation, while energy-aware routing and duty cycling were studied in \cite{pantazis2013energy}. These works demonstrated that coordinated control across layers yields substantial gains over isolated optimization. These works demonstrated that coordinated control across layers yields substantial gains over isolated optimization. Recent extensions confirm this principle remains central to IoT network design. Joint PHY–MAC resource management under energy harvesting constraints~\cite{cross-layer-3}, duty-cycle and power-splitting co-optimization in UAV-IoT deployments, and cross-layer scheduling for EH-enabled sensor nodes all build on this foundational insight~\cite{cross-layer-1, cross-layer-2}.
+
+
+
+In SWIPT-enabled networks, cross-layer formulations typically couple power splitting with scheduling decisions \cite{yang2018swipt}. However, security is almost entirely absent from these designs. When considered, security is treated as a fixed requirement rather than a dynamic variable influenced by network behavior.
+
+Moreover, most existing frameworks assume centralized scheduling and neglect contention-based random access. In practical IoT deployments, uplink collisions introduce stochastic success probabilities and additional energy waste, further complicating resource management.
+
+Recent work has begun exploring TinyML as a means of deploying intelligent control on resource-constrained UAV and IoT hardware. In \cite{tinyml1}, a TinyML algorithm is designed to assist UAVs in making real-time trajectory decisions under joint energy and risk constraints, while \cite{tinyml2} proposes an interference hypergraph-based energy harvesting resource allocation scheme for UAV-assisted networks integrated with TinyML consumer electronics. However, both works treat TinyML as an application-layer inference mechanism rather than as a surrogate for an underlying optimization solver. 
+
+
+\subsection{Attack Modeling, Exposure Metrics, and Quantitative Risk Assessment}\label{Attacks}
+
+A key limitation of much of the IoT security literature is that it often remains qualitative, enumerating threats and countermeasures without providing an operational mechanism to translate system behavior into a measurable attack likelihood. To bridge this gap, security analysts have long employed graph-based threat models in which multi-stage compromises are represented as paths in a structured state space. Attack graphs formalize how an adversary can chain exploits and reach privilege escalation or target compromise under system connectivity and vulnerability constraints. The formal foundations and correctness properties of the attack graphs were developed in \cite{jha2002twoformal}, while automated construction and analysis techniques were pioneered in \cite{sheyner2002automated}, enabling scalable threat enumeration from network configuration and vulnerability descriptions.
+
+Beyond reachability analysis, attack graphs also enable quantitative metrics such as the number of attack paths, expected path length, and likelihood of reaching absorbing compromise states. A representative approach is to map the progression of the attack into stochastic processes (e.g., absorbing Markov chains), thereby producing interpretable security metrics that predict the effort of the attacker or the expected evolution of the compromise \cite{abraham2014cyber}. More broadly, recent surveys on graphical security models (attack trees and attack graphs) highlight their value for systematic risk assessment, while also highlighting challenges such as state explosion, uncertain exploit probabilities, and dynamic system configurations \cite{konsta2024survey}.
+
+IoT environments amplify these challenges because they are intrinsically dynamic: nodes join/leave, connectivity changes, and device configurations evolve. This motivates dynamic attack graph formulations that update threat paths under topology change, allowing threat modeling under evolving reachability graphs and time-varying configurations \cite{salayma2024dynamicag}. For UAV-assisted IoT, dynamic connectivity and intermittent exposure make static attack graphs insufficient; instead, one requires risk models that couple adversarial opportunity with network activity and mobility-driven link conditions.
+
+\subsection{Stochastic Cyber-Attack and Availability Modeling (DoS/DDoS)}\label{DDOS_LIT}
+
+Denial-of-service (DoS) and distributed DoS (DDoS) attacks remain among the most operationally relevant threats for IoT, primarily targeting availability rather than confidentiality. These attacks are particularly impactful in energy-constrained systems because malicious traffic can both degrade throughput and accelerate battery depletion. Stochastic and Markovian formulations are widely used to model availability under attack, since they capture attack arrivals, recovery processes, and mode-switching dynamics in a mathematically tractable manner. For example, Markov availability models have been proposed to quantify the effect of DoS/DDoS on IoT subsystems while explicitly accounting for energy modes and transitions \cite{kolisnyk2017markov}. More recent work applies continuous-time Markov chains (CTMCs) to predict the impact of DDoS and the behavior of the system under different traffic classes, providing a probabilistic basis for attack detection and mitigation \cite{mutar2024ddos}. However, CTMC-based approaches have limitations since they do not accurately reflect the DDoS traffic. In addition, models generally assume stationary traffic, thus limiting their applicability in non-stationary and dynamic attack profiles common in dynamic UAV-assisted networks~\cite{CTMC_Issues1, CTMC_Issue2}. 
+
+
+
+
+
+
+Similarly, the intrusion detection system (IDS) and the attack-probability estimation have also been studied using stochastic models. In aerial and highly dynamic networks, Markov-chain-based estimators have been used to infer flood attack probabilities and relate the intensity of the attack to queueing and service dynamics \cite{khan2021markovids}. Although these approaches produce actionable detection signals, they are commonly designed as overlay mechanisms. In contrast, cross-layer designs can embed risk directly into resource control, allowing the network to proactively regulate exposure by tuning access probabilities and physical-layer operating points.
+
+\subsection{Energy Depletion, Battery-Drain Attacks, and Energy-Aware Security}
+
+Energy depletion and battery-drain attacks are especially relevant for low-power IoT and sensor networks, where an adversary can force devices into energy-expensive behaviors (e.g. repeated authentication checks, retransmissions, or continuous wake states), ultimately denying service by exhausting battery capacity. A systematic treatment of energy depletion attacks (EDAs) in low-power wireless networks is provided in \cite{nguyen2019energydepletion}, which surveys attack surfaces and defenses across protocol layers and concludes that many LPW technologies remain vulnerable to energy-targeting adversaries. More recent surveys of energy drainage attacks and countermeasures provide a complementary perspective, which frame DoS-driven energy exhaustion as a first-class threat and catalog mitigation strategies across the stack \cite{lee2025energydrain}.
+
+A critical dimension for security-aware optimization is the availability of quantitative battery depletion dynamics under attack. Diffusion and stochastic-process-based models have been proposed to characterize energy depletion trajectories and the distribution of device lifetime, including explicit modelling of battery depletion attacks \cite{kuaban2023batterydepletion}. Such models support risk-aware control formulations by connecting device activity patterns (e.g., transmit attempts, wake intervals) to the probability of reaching energy exhaustion.
+
+More broadly, energy-aware security has been recognized as a cross-cutting design requirement: security mechanisms themselves consume energy, and resource constraints can weaken security posture. Surveys in energy-aware security analyze the energy footprint of cryptographic and protection mechanisms and stress the need for joint optimization of security and power consumption \cite{merlo2015energyaware}. Recent IoT-focused surveys similarly emphasize that sustainable security must integrate energy efficiency and threat mitigation rather than treating them independently \cite{he2024energyaresurvey}.
+
+\subsection{Implications for Cross-Layer Security-Aware SWIPT in UAV-Assisted IoT}
+
+The cyber security literature discussed Sec.\ref{DDOS_LIT}, Sec.\ref{Attacks} and Sec.\ref{csl} motivates  three implications for UAV-assisted SWIPT IoT systems. First, attack graphs and stochastic risk metrics provide underlying tools to translate vulnerabilities and adversarial capabilities into measurable exposure and risk of compromise \cite{sheyner2002automated,jha2002twoformal,abraham2014cyber,salayma2024dynamicag}. Second, DoS/DDoS and flooding attacks directly couple availability and energy consumption, which is particularly severe in energy-limited IoT and aerial networks \cite{kolisnyk2017markov,mutar2024ddos,khan2021markovids}. Third, energy depletion attacks show that adversaries can exploit protocol behavior and device duty cycles to induce battery exhaustion, motivating explicit battery-state-aware risk control \cite{nguyen2019energydepletion,lee2025energydrain,kuaban2023batterydepletion}.
+
+These observations support a unified cross-layer formulation in which (i) PHY-layer SWIPT parameters affect decoding reliability and energy replenishment, (ii) MAC-layer access probabilities regulate activity intensity and collision exposure, and (iii) cyber risk is explicitly represented as a function of network activity and device energy state, rather than as a static post-hoc constraint.
+
+\subsection{Limitations of Existing Literature}
+
+The literature above reveals several fundamental limitations. UAV-assisted SWIPT IoT networks are predominantly optimized for throughput and energy harvesting, with security treated as an external overlay. Physical-layer security approaches neglect battery-dependent vulnerability and long-term attack exposure. IoT security architectures operate independently of wireless resource control, ignoring the fact that transmission behavior directly affects adversarial visibility. Finally, existing cross-layer designs do not integrate cyber risk into PHY–MAC optimization.
+
+In realistic deployments, uplink activity increases node observability and accelerates battery depletion, while aggressive energy harvesting reduces information decoding capability. These tightly coupled effects require a unified framework in which communication, energy dynamics, and security are jointly optimized.
+
+This work addresses these gaps by embedding a battery-aware cyber exposure model directly into a cross-layer SWIPT control framework for UAV-assisted IoT networks, allowing security to be treated as a controllable network variable rather than a static constraint. A summary of the contributions of this work compared to the existing literature is given in Table~\ref{tab.related_work}.
+
+\begin{table*}[t]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\caption{Summary of Contributions Compared with Representative Prior Work}
+\label{tab.related_work}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l c c c c c c c}
+\hline
+\textbf{Reference} & \textbf{Focus Area} &
+\textbf{\shortstack{UAV-\\assisted}} &
+\textbf{SWIPT} &
+\textbf{\shortstack{Cross-layer\\PHY–MAC}} &
+\textbf{\shortstack{Dynamic\\Cyber Risk}} &
+\textbf{\shortstack{Battery-aware\\Security}} &
+\textbf{\shortstack{Contention-\\based Access}} &
+\textbf{\shortstack{TinyML\\Policy}} \\
+\hline
+%\cite{mozaffari2019tutorial}   & UAV networking survey        & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{zeng2017energy}                       & UAV trajectory optimisation  & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{luo2021joint}                   & Multi-UAV SWIPT IoT          & \checkmark & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{zhang2013mimo}                          & SWIPT rate–energy tradeoff   & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{ng2014wireless}                  & SWIPT energy efficiency      & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{boshkovska2015practical} & Non-linear EH model          & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{yang2018swipt}                          & Cross-layer SWIPT            & \texttimes & \checkmark & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{poor2017wireless}                  & Physical-layer security      & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{nguyen2023physical}          & PLS in SWIPT sensor networks & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{tinyml1} & TinyML UAV trajectory/risk & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \checkmark \\
+\cite{tinyml2} & TinyML UAV energy harvesting & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \checkmark \\
+\cite{CNT1} & Slotted ALOHA energy harvesting & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \checkmark & \texttimes \\
+\cite{CNT2} & Energy-aware IRSA IoT & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \checkmark & \texttimes \\
+%\cite{iqbal2020analysis}            & IoT security survey          & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{mo2012cyber}                         & Cyber–physical security      & \texttimes & \texttimes & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes \\
+\cite{abraham2014cyber}                   & Stochastic attack modelling  & \texttimes & \texttimes & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes \\
+\cite{kolisnyk2017markov}        & Markov DoS/DDoS model        & \texttimes & \texttimes & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes \\
+\cite{nguyen2019energydepletion}   & Energy depletion attacks     & \texttimes & \texttimes & \texttimes & \checkmark & \checkmark & \texttimes & \texttimes \\
+\cite{kuaban2023batterydepletion}  & Battery depletion modelling  & \texttimes & \texttimes & \texttimes & \checkmark & \checkmark & \texttimes & \texttimes \\
+\cite{khan2021markovids}             & Attack prob.\ in aerial nets & \checkmark & \texttimes & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes \\
+\cite{CSL2}                            & Joint PHY/MAC security       & \texttimes & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes \\
+\cite{cross-layer-1}                 & Cross-layer WSN security     & \texttimes & \texttimes & \checkmark & \texttimes & \texttimes & \texttimes & \texttimes \\
+\hline
+\textbf{This work}                                        & \textbf{Cyber-aware SWIPT}   &
+\textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} &
+\textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} \\
+\hline
+\end{tabular}}
+\end{table*}
+ 
+
+\section{System Model}\label{section3-system model}
+
+We consider a rural IoT access network consisting of ${M}$ mobile unmanned aerial vehicles (UAVs) acting as aerial gateways where $m \in \{1,..,{M} \}$ and ${N}$ energy-constrained IoT nodes $i \in \{1,..,{N}\}$. The UAVs follow pre-planned trajectories and its locations are assumed to be known and predetermined over $[0,T]$, to provide intermittent wireless coverage over sparsely deployed devices. Each UAV serves the ground nodes within their trajectory in a star-like manner, forming a multi-UAV access topology.
+The total duration $T$ is divided into $K$ equal slots, each of duration $\Delta = T/K$, and within each frame the UAVs broadcast RF signals to the ground nodes which is followed by uplink transmissions from the nodes to their associated UAVs. 
+
+
+\subsection{Channel Model}
+
+We consider a continuous air-to-ground channel in continuous-time between UAV$_m$ and the ground node GN$_i$.
+Let $\mathbf{q}_m(t)=[x_m(t),y_m(t),h_m(t)]^\top$ denote the position of the UAV at time $t$, and let the fixed position of the GN be 
+$\mathbf{w}_i=[x_i,y_i,0]^\top$.
+The distance from the link is $d_{i,m}(t)=\|\mathbf{q}_m(t)-\mathbf{w}_i\|$.
+
+The UAV is constrained by the velocity and altitude constraints given by $\|\dot{\mathbf{q}}_m(t)\| \le v_{\max}$ and $ h_{\min} \le h_m(t) \le h_{\max}$, respectively.
+And the elevation angle between UAV$_m$ and GN$_i$ is 
+\begin{equation}
+\theta_{i,m}(t)=\arctan\!\left(\frac{h_m(t)}{\sqrt{(x_m(t)-x_i)^2+(y_m(t)-y_i)^2}}\right).
+\end{equation}
+
+\subsubsection{Large-Scale Gain}
+
+The LoS probability between UAV$_m$ and GN$_i$ is,
+\begin{equation}
+P^{\mathrm{LoS}}_{i,m}(t)=\frac{1}{1+a\exp\!\big(-b(\theta_{i,m}(t)-\theta_0)\big)},
+\end{equation}
+where $(a,b)$ and $\theta_0$ are environment-dependent constants. The probability of NLoS is 
+$P^{\mathrm{NLoS}}_{i,m}(t)=1-P^{\mathrm{LoS}}_{i,m}(t)$.
+
+Conditioned on the propagation state $\xi\in\{\mathrm{LoS},\mathrm{NLoS}\}$, the large-scale channel gain is
+\begin{equation}
+\beta^{\xi}_{i,m}(t)=\beta_0\, d_{i,m}(t)^{-\alpha_\xi}\, 10^{-\eta_\xi/10}\, \xi^{\mathrm{sh}}_{i,m}(t),
+\end{equation}
+where $\alpha_\xi$ is the path-loss exponent in state $\xi$, $\eta_\xi$ is the excess loss, and $\xi^{\mathrm{sh}}_{i,m}(t)$ models large-scale shadowing.
+
+Specifically, letting $X^{\xi}_{i,m}(t)\sim\mathcal{N}(0,\sigma_{\xi}^2)$ denote the shadowing in dB, we define the corresponding linear-scale factor as
+\begin{equation}
+\xi^{\mathrm{sh}}_{i,m}(t)=10^{X^{\xi}_{i,m}(t)/10},
+\end{equation}
+which yields log-normal shadowing in the power domain. The shadowing variables are assumed independent across links and discretized time slots.
+
+
+The resulting large-scale gain can thereby be given as,
+\begin{equation}
+\begin{aligned}
+\beta_{i,m}(t) & =\beta^{\mathrm{LoS}}_{i,m}(t)\mathbbm{1}_{\{\xi_{i,m}(t)=\mathrm{LoS}\}}
+\\& +\beta^{\mathrm{NLoS}}_{i,m}(t)\mathbbm{1}_{\{\xi_{i,m}(t)=\mathrm{NLoS}\}},
+\end{aligned}
+\end{equation}
+where $\Pr\{\xi_{i,m}(t)=\mathrm{LoS}\}=P^{\mathrm{LoS}}_{i,m}(t)$.
+
+
+
+\subsubsection{Small-Scale Fading}
+To capture LoS-dominant UAV links, we adopt a Rician fading model
+\begin{equation}
+g_{i,m}(t)=\sqrt{\frac{K_{i,m}(t)}{K_{i,m}(t)+1}}\,e^{j\phi_{i,m}}
++\sqrt{\frac{1}{K_{i,m}(t)+1}}\,g^{\mathrm{diff}}_{i,m}(t),
+\end{equation}
+where $\phi_{i,m}\in[0,2\pi)$ is a constant phase and $g^{\mathrm{diff}}_{i,m}(t)$ is the diffuse component.
+To reflect UAV elevation effects, the Rician factor is modeled as an explicit function of elevation angle, 
+\begin{equation}
+K_{i,m}(t)=K_{\min}+\big(K_{\max}-K_{\min}\big)\,S\!\big(\kappa(\theta_{i,m}(t)-\theta_0)\big),
+\end{equation}
+where $S=1/(1+e^{-x})$ is the logistic function and $(K_{\min},K_{\max},\kappa,\theta_0)$ are environment-dependent parameters.
+
+\subsubsection{Continuous-time Correlation and Mobility Effects}
+
+Unlike isotropic terrestrial scattering, UAV-A2G channels often exhibit directional propagation with non-stationary statistics \cite{channel}.
+We therefore model the diffuse component ,$g^{\mathrm{diff}}_{i,m}(t)$, as a time-correlated circularly symmetric complex Gaussian process with unit variance and
+a correlation factor that vary with time and mobility. During a sampling interval $\Delta>0$,
+\begin{equation}\small
+g^{\mathrm{diff}}_{i,m}(t+\Delta)=\rho_{i,m}(t,\Delta)\,g^{\mathrm{diff}}_{i,m}(t)
++\sqrt{1-\rho_{i,m}^2(t,\Delta)}\,\varepsilon_{i,m}(t),
+\end{equation}
+where $\varepsilon_{i,m}(t)\sim\mathcal{CN}(0,1)$ is the independent innovation noise.
+The correlation coefficient $\rho_{i,m}(t,\Delta)\in[0,1]$ is parameterized by the Doppler frequency magnitude and UAV platform effects as,
+\begin{equation}
+\rho_{i,m}(t,\Delta)=\exp\!\big(-2\pi f_{D,i,m}(t)\Delta\big)\,\exp\!\big(-\nu_m \Delta\big),
+\end{equation}
+
+in which $\nu_m\ge 0$ captures additional de-correlation due to movement in the UAV.
+
+The instantaneous Doppler frequency is obtained from radial velocity projection $\mathbf{u}_{i,m}(t)=\frac{\mathbf{q}_m(t)-\mathbf{w}_i}{\|\mathbf{q}_m(t)-\mathbf{w}_i\|}$ with frequency $f_{D,i,m}(t)=\frac{f_c}{c}\,\dot{\mathbf{q}}_m(t)^\top \mathbf{u}_{i,m}(t)$
+where $f_c$ is the carrier frequency and $c$ is the speed of light.
+
+\subsubsection{Composite Channel}
+
+The resulting complex baseband channel is modeled as
+\begin{equation}
+h_{i,m}(t)=\sqrt{\beta_{i,m}(t)}\, g_{i,m}(t).
+\end{equation}
+and the instantaneous channel power gain is
+\begin{equation}
+G_{i,m}(t) =\beta_{i,m}(t)\,|g_{i,m}(t)|^2.
+\end{equation}
+
+
+
+\subsection{UAV-GN Association}
+
+Association is performed on the UAV side and each node is assigned to the UAV that maximizes instantaneous large ‐-scale channel gain  \cite{association},
+
+\begin{equation}
+m_{(i,t)} = \arg\max_m \beta_{i,m}(t)
+\end{equation}
+
+The association is based on large-scale gain to avoid excessive handovers that can be caused by fast small-scale fading.
+
+
+\subsection{SWIPT Reception and Energy Dynamics}
+
+ The RF power received at GN$_i$ can be given as
+$P_{r,i}(t)=P_t |h_{i,m^{(i,t)}}(t)|^2$,
+where $P_t$ denotes the transmit power of the UAV.
+
+Each node employs a power-splitting SWIPT receiver, where a time-varying fraction $\rho_i(t)\in[0,1]$ of the received RF power is directed to the energy harvester and the remaining fraction $1-\rho_i(t)$ is used for information decoding. The instantaneous SNR at GN$_i$ is,
+$\gamma_i(t)=\Big({(1-\rho_i(t))P_{r,i}(t)}\Big)/{\sigma^2}$,
+where $\sigma^2$ denotes the receiver noise power. 
+
+
+The instantaneous uplink SINR of GN$_i$ is defined as
+\begin{equation}
+\gamma_i^{\mathrm{UL}}(t)=\frac{P_i^{\mathrm{UL}}(t)\,G_{i,m^{(i,t)}}(t)}{\sigma^2},
+\end{equation}
+where $P_i^{\mathrm{UL}}(t)$ denotes the uplink transmit power. Accordingly, the instantaneous uplink spectral efficiency is
+\begin{equation}
+r_i(t)=\log_2\!\big(1+\gamma_i^{\mathrm{UL}}(t)\big).
+\end{equation}
+
+Assuming a practical non-linear EH model proposed in \cite{non-linear-EH}, the harvested power is expressed as
+$p_i^{\text{harv}}(t)=\Phi\!\left(\rho_i(t)P_{r,i}(t)\right)$,
+where $\Phi(\cdot)$ is a sigmoidal RF-to-DC conversion function capturing rectifier saturation effects.
+The total energy harvested over the interval $[0,T]$ is given by
+\begin{equation}
+E_i^{\text{harv}}=\int_0^T p_i^{\text{harv}}(t)\,dt.
+\end{equation}
+
+We consider contention-based uplink transmissions, where each GN accesses the UAV using a probabilistic duty-cycled random access mechanism,
+$\lambda_i(t)=\lambda_{\max}\tau_i(t)$, where $\tau_i(t)\in[0,1]$ is the duty cycle of GN$_i$. Then the expected uplink throughput becomes,
+\begin{equation}
+\mathcal{R}_i=\int_0^T \lambda_i(t)p_i^{\text{UL}}(t) r_i(t)\,dt,
+\end{equation}
+where $p_i^{\text{UL}}(t)$ is the probability of instantaneous uplink success.
+
+It can also be considered that the energy stored in GN$_i$ evolves according to
+\begin{equation}
+\dot{B}_i(t)=p_i^{\text{harv}}(t)-\left(p_{c,i}+\lambda_i(t)E_{tx,i}  + \psec(\seceff_i(t))\right),
+\end{equation}
+where $B_i(t)$ is the battery state, $p_{c,i}$ is the circuitry power consumption, and $E_{tx,i}$ is the energy required per uplink transmission.
+
+\subsection{Attack Hazard Rate}
+
+The adversary is assumed to be passive and its exact location or strategy may be unknown.
+We therefore abstract the attacker capability through a scalar visibility index $v_i[k]\ge 0$,
+which represents how observable node $i$ is to external entities during slot $k$.
+This index may be obtained by the UAV or edge controller using available RF sensing,
+network telemetry, or environmental information (e.g., received interference patterns,
+traffic anomalies, or estimated eavesdropper channel quality).
+The specific construction of $v_i[k]$ depends on the deployment scenario and is beyond
+the scope of this paper; here, $v_i[k]$ is treated as a known exogenous input to 
+cross-layer optimization.
+
+To formally capture cyber exposure within the communication process, we model the
+occurrence of adverse security events through a state-dependent hazard process.
+
+\textbf{Definition 1 (Attack Profile).}
+An attack profile is defined as the tuple
+\[\mathcal{P} \triangleq (\psi,\chi,\alpha,\beta,\gamma),\]
+where $\psi:[0,1]\rightarrow \mathbb{R}_{+}$ is a non-decreasing decoding exposure function, $\chi:\mathbb{R}_{+}\rightarrow \mathbb{R}_{+}$ is a non-increasing battery susceptibility function, $\alpha>0$ represents the security hardening efficiency, $\beta\ge 1$ is the transmission exposure sensitivity, and $\gamma>0$ denotes the battery-depletion sensitivity.
+
+
+Let $\mathcal{A}_i(t,t+\Delta t)$ denote the event in which node $i$ experiences a
+security compromise attempt or adverse cyber event during the interval
+$[t,t+\Delta t)$. The instantaneous cyber-security hazard is defined as the
+conditional intensity
+\begin{equation}
+\upsilon_i(t)=\lim_{\Delta t\rightarrow 0}
+\frac{\Pr\big(\mathcal{A}_i(t,t+\Delta t)\mid \mathbf{X}_i(t)\big)}{\Delta t},
+\end{equation}
+where $\mathbf{X}_i(t)$ denotes the operational state of the node cross-layer,
+including communication activity, SWIPT parameters, energy state, and adversary
+visibility. This formulation does not assume a specific attack taxonomy; instead,
+$\upsilon_i(t)$ represents a generalized compromise intensity that abstracts
+heterogeneous cyber threats such as eavesdropping, protocol exploitation,
+availability attacks, or energy-depletion attempts.
+
+To obtain a tractable cross-layer representation, we adopt the following factorized reduced-form model for the instantaneous hazard rate
+
+
+
+\begin{equation}
+\begin{aligned}
+\upsilon_i(t)&=k_i(t)\lambda_i(t)\psi\!\left(1-\rho_i(t)\right)\,
+\vis_i(t)\,\\&\exp\!\big(-\alpha\,\seceff_i(t)\big)\,\chi\!\left(B_i(t)\right),
+\end{aligned}
+\end{equation}
+which captures how communication activity, adversarial observability,
+security mechanisms, and device energy jointly influence cyber exposure.
+In this representation, exposure-enhancing factors (e.g., transmission activity,
+information decoding intensity, and adversary visibility) scale the baseline
+attack intensity, while defense-related mechanisms attenuate the hazard.
+
+Specifically, $\vis_i(t)\ge 0$ denotes the adversary observation/visibility index
+(e.g., a function of eavesdropper SNR or sensing quality), and
+$\seceff_i(t)\in[0,s_{\max}]$ is an aggregate security-effort control variable
+that captures the combined effect of multiple cyber-security mechanisms
+(e.g., authentication, encryption, monitoring, attestation, and anomaly detection)
+through the hardening factor $\exp(-\alpha \seceff_i(t))$.
+The function $\chi(\cdot)$ captures the baseline battery-dependent susceptibility,
+reflecting the fact that security mechanisms can degrade as the available energy
+decreases. The parameter $k_i(t)$ characterizes the intensity of the adversary, while
+$\psi(\cdot)$ captures the increased vulnerability due to exposure to information decoding
+. The function $\psi(\cdot)$ is assumed to not decrease in
+$(1-\rho_i(t))$, reflecting higher vulnerability under aggressive
+information decoding.
+
+\textbf{Remark 1 (SCA Compatibility).}
+The successive convex approximation (SCA) framework developed later in the paper remains valid for any attack profile $\mathcal{P}$ that satisfies the following
+compatibility conditions.
+
+\begin{align}
+\text{(CC1)}\quad &\log \psi(x) \ \text{is convex in } x\in[0,1],\\
+\text{(CC2)}\quad &\log \chi(B) \ \text{is convex in } B\ge 0 .
+\end{align}
+
+Under these conditions, the expression of cyber exposure in the logarithmic domain preserves the convex structure required for first-order linearization in the SCA procedure. The specific functions used in this paper, $\psi(x)=x^\beta$ and $\chi(B)=e^{-\gamma B}$, satisfy both
+compatibility conditions.
+
+
+Given the instantaneous hazard process, the cumulative probability that node $i$ experiences a successful attack during the observation interval $[0,T]$ follows the standard survival transformation associated with the hazard-rate models and is given by
+\begin{equation}\label{eq:22}
+A_i=1-\exp\!\left(-\int_0^T \upsilon_i(t)\,dt\right).
+\end{equation}
+
+\section{Problem Formulation}\label{section4-problem formulation}
+
+We embed the system security requirements into the cross-layer SWIPT control by jointly optimizing the power-splitting ratio and uplink access activity under battery dynamics and attack exposure constraints.
+The quantities sampled in slots are denoted as $P_{r,i}[k]=P_{r,i}(t_k)$, $B_i[k]=B_i(t_k)$, and $G_{i,m}[k]=G_{i,m}(t_k)$, where $t_k=k\Delta$.
+Although the control variables $\{\rho_i[k],\, \tau_i[k],\, \seceff_i[k]\}$ are defined per node, the optimization is executed on the UAV controller. Each UAV collects information about battery state and large-scale channel measurements from its associated nodes and centrally computes the optimal control actions. The resulting power-splitting and access-control commands are then communicated back to the IoT devices, which 
+only implement the received parameters, ensuring minimal on-device computation.
+
+
+\subsection{Control Variables}
+
+To improve tractability, we consider that the time interval $[0,T]$ is divided into equal slots $K$, each of duration $\Delta=T/K$. The control variables are assumed to be constant piecewise within each slot.
+
+Let $\rho_i[k]\in[0,1]$ and $\tau_i[k]\in[0,1]$ denote the power split ratio and duty cycle of GN$_i$ during the slot $k$, respectively, which produces the intensity of the uplink attempt $\lambda_i[k]=\lambda_{\max}\tau_i[k]$. We further introduce a security-effort control $\seceff_i[k]\in[0,s_{\max}]$ that represents the aggregate intensity of cybersecurity services
+(e.g., cryptographic strength, authentication refresh, monitoring/ authentication duty cycle). This effort consumes energy and reduces cyber
+hazard through an exponential hardening law.
+We also define an adversary visibility index $\vis_i[k]\ge 0$ (known/estimated per frame) that captures the attacker observation capability. Here, $s_i[k]$ is modeled as a dimensionless normalized
+security-effort level that aggregates the intensity of activation of cyber-defense functions such as authentication refresh, cryptographic protection, monitoring, and attestation. The value $s_i[k]=0$ corresponds to no additional active hardening beyond the operation of the baseline protocol, whereas the higher values represent stronger defensive activation, up to a design-dependent maximum $s_{\max}$.
+
+The battery state evolves according to the following discrete-time recursion,
+\begin{equation}\label{eq: battery evolution}
+\begin{aligned}
+B_i[k+1] = & B_i[k] +\Delta\Big(\Phi(\rho_i[k]P_{r,i}[k])- \\&
+(p_{c,i}+\lambda_{\max}\tau_i[k]E_{tx,i}+\psec(\seceff_i[k]))\Big),
+\end{aligned}
+\end{equation}
+with initial condition $B_i[0]=B_{i,0}$ and bounds $B_{\min,i}\le B_i[k]\le B_{\max}$. Here, $B_i[k]$ denotes the stored energy in Joules and $\Delta$ converts the power quantities into energy increments. We adopt a convex security power model $\psec(\seceff_i[k])=c_s\,\seceff_i[k]$, where $c_s>0$.
+
+Since $s_i[k]$ is dimensionless, the coefficient $c_s$ has units of power (W), so that $p_{\mathrm{sec}}(s_i[k])$ is measured in Watts and $\Delta\,p_{\mathrm{sec}}(s_i[k])$ represents the corresponding per-slot security-energy expenditure in Joules.
+Similarly, the hardening coefficient $\alpha$ in the factor $\exp(-\alpha s_i[k])$ is dimensionless, ensuring that the exponential attenuation term is physically consistent.
+
+
+During each active uplink attempt in slot $k$, GN$_i$ transmits using energy $E_{tx,i}$ drawn from its battery, which corresponds to an uplink transmit power
+\begin{equation}
+P_i^{\mathrm{UL}}[k]=\frac{E_{tx,i}}{\Delta}.
+\end{equation}
+
+
+
+\subsection{Throughput}
+
+We adopt a contention-based slotted random access uplink model, where simultaneous transmission attempts may result in collisions. The collision-based uplink success probability of GN$_i$ in slot $k$ is modeled as
+\begin{equation}
+p_i^{\mathrm{UL}}[k] = \exp\!\left(-\zeta \Delta \sum_{j \ne i} \lambda_j[k]\right),
+\end{equation}
+where $\zeta>0$ is a contention parameter that captures the effective sensitivity to collision per unit of attempt intensity of the aggregate.
+
+Conditioned on a successful uplink attempt, the instantaneous uplink SINR of GN$_i$ in slot $k$ is given by
+\begin{equation}
+\gamma_i^{\mathrm{UL}}[k]=\frac{P_i^{\mathrm{UL}}[k]\,G_{i,m^{(i,k)}}[k]}{\sigma^2},
+\end{equation}
+where $P_i^{\mathrm{UL}}[k]=E_{tx,i}/\Delta$ is the uplink transmit power defined earlier, $G_{i,m^{(i,k)}}[k]$ denotes the power gain of the composite channel, and $\sigma^2$ is the receiver noise power.
+
+The expected uplink throughput of GN$_i$ is then expressed as
+\begin{equation}\label{eq: throughput}
+\mathcal{R}_i=
+\mathbb{E}\!\Bigg[
+\sum_{k=1}^{K}
+\Delta\,\lambda_i[k]\,
+p_i^{\mathrm{UL}}[k]\,
+\log_2\!\big(1+\gamma_i^{\mathrm{UL}}[k]\big)
+\Bigg],
+\end{equation}
+where the expectation is taken over the LoS/NLoS states, shadowing, and small-scale fading.
+
+Accordingly, the network sum-throughput is defined as
+\begin{equation}
+\mathcal{R}_{\text{sum}}(\rho,\tau)=\sum_{i=1}^{N}\mathcal{R}_i.
+\end{equation}
+
+
+\subsection{Attack Exposure Model}
+
+To enable tractable optimization in the discrete-time control framework, we
+adopt a slot-sampled representation of the continuous-time hazard process
+introduced in the previous subsection. Let $t_k=k\Delta$ denote the beginning
+of slot $k$ with duration $\Delta$. The instantaneous cyber hazard is therefore
+approximated by a slot-level intensity $\upsilon_i[k]\approx \upsilon_i(t_k)$,
+which captures the attack exposure during slot $k$.
+
+The instantaneous attack hazard in slot $k$ is modeled as
+\begin{equation}\label{eq: exposure model}
+\begin{aligned}
+\upsilon_i[k] &=
+k_i[k]\lambda_i[k]\psi\!\big(1-\rho_i[k]\big)\,\vis_i[k]\, \\&
+\exp\!\big(-\alpha\,\seceff_i[k]\big)\,
+\chi\!\big(B_i[k]\big).,
+\end{aligned}
+\end{equation}
+where $\beta\ge 1$ controls the sensitivity to exposure to information decoding, 
+$\gamma>0$ governs battery-dependent security degradation,
+$\vis_i[k]\ge 0$ captures adversary visibility, and $\alpha>0$
+quantifies the hardening efficiency of security effort $\seceff_i[k]$.
+
+The cumulative cyber exposure over the interval $[0,T]$ is then obtained by approximating the integral of the continuous-time hazard through a Riemann-sum across the slots. 
+To ensure bounded attack risk, we impose the exposure
+constraint,
+\begin{equation}
+\sum_{k=1}^{K}\Delta\,\upsilon_i[k]\le \Gamma_i,
+\end{equation}
+ where $\Gamma_i = -\ln(1-A_{\max,i})$ follows directly from the hazard-survival relationship in \eqref{eq:22} by imposing $A_i \le A_{\max,i}$ and rearranging.
+
+
+
+
+\subsection{Cross-Layer Security-Aware SWIPT Optimization}
+
+From \eqref{eq: battery evolution}, \eqref{eq: throughput}, and \eqref{eq: exposure model} if
+$\Psi_i[k]=\Phi(\rho_i[k]P_{r,i}[k])-(p_{c,i}+\lambda_{\max}\tau_i[k]E_{tx,i}+\psec(\seceff_i[k]))$, and
+$\Xi_i[k]=\Delta\,k_i[k]\lambda_i[k](1-\rho_i[k])^{\beta}\,\vis_i[k]\exp\!\big(-\alpha\,\seceff_i[k]\big)\exp(-\gamma B_i[k])$,
+then the control problem can be defined as,
+
+
+\begin{subequations} \label{P1}
+\begin{align} 
+   & \underset{\{\rho_i[k],\,\tau_i[k],\,\seceff_i[k]\}}{\text{maximize}} \quad \mathcal{R}_{\text{sum}}(\rho,\tau) \label{P1_obj}\ \\
+    &\text{subject to}\quad \nonumber \\&
+    B_i[k+1]= B_i[k]+\Delta\Big(\Psi_i[k]\Big), \ \forall i,\ \forall k=0,\dots,K-1
+    \\& B_{\min,i}\le B_i[k]\le B_{\max},\quad \forall i,\ \forall k=0,\dots,K
+    \\& \sum_{k=0}^{K-1} \Xi_i[k]\le \Gamma_i,\quad \forall i
+    \\& 0\le \rho_i[k]\le1 \quad \forall i,\ \forall k=0,\dots,K-1
+    \\& 0\le\tau_i[k]\le1 \quad \forall i,\ \forall k=0,\dots,K-1
+    \\& 0\le \seceff_i[k]\le s_{\max} \quad \forall i,\ \forall k=0,\dots,K-1.
+\end{align}
+\end{subequations}
+
+
+The optimization problem in \eqref{P1_obj} is a non-convex stochastic cross-layer problem in which the power-splitting constraints along with the access conditions are jointly adapted under battery dynamics, channel uncertainty and cumulative cyber-risk constraints. 
+
+
+\section{Attack-Aware Resource Optimization}\label{section5-attack-aware resource optimization}
+
+
+In practical implementations, the IoT nodes operate under strict energy constraints and cannot execute computationally intensive optimization routines. Therefore, the proposed cross-layer control is offloaded to the UAV side, where each UAV collects the required battery and channel state information from its associated nodes and computes the optimal control actions. The resulting power-splitting and access-control parameters are then communicated back to the nodes, which only implement the received commands with negligible computational overhead.
+
+To solve the optimization problem in \eqref{P1_obj}, we adopt a dual-stage solution approach. First, an SCA framework is developed to obtain a tractable iterative solution and to characterize the convergence behavior of the problem. Second, motivated by the need for real-time decision-making on resource-limited UAV platforms, we introduce a lightweight TinyML-based policy that approximates the SCA solution with significantly reduced computational latency. This hybrid approach enables both theoretical rigor and practical deployability. The solution architecture of the model is shown in Fig. \ref{fig:arch}.
+
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Latex,
+  node distance=9mm and 12mm,
+  box/.style={draw, rounded corners=2mm, thick, align=center, inner sep=4pt, minimum height=9mm},
+  sbox/.style={draw, rounded corners=2mm, thick, align=center, inner sep=3pt, minimum height=8mm},
+  gbox/.style={draw, rounded corners=3mm, thick, inner sep=6pt},
+  arrow/.style={-Latex, thick},
+  darrow/.style={-Latex, thick, dashed}
+]
+
+% --- Left / UAV side ---
+\node[box, minimum width=20mm] (uav) {Multi-UAV\\Gateways};
+\node[sbox, below=of uav, minimum width=20mm] (assoc) {UAV--GN\\association};
+\node[box, below=of assoc, minimum width=20mm] (ctrl) {UAV controller};
+
+% --- Middle / downlink ---
+\node[box, right=16mm of uav, minimum width=15mm] (dl) {Downlink \\RF\\broadcast};
+
+\node[box, below=of dl, minimum width=15mm] (cmd) {Control\\$\{\rho_i,\tau_i\}$};
+
+% --- Right / IoT node side ---
+\node[box, right=16mm of dl, minimum width=20mm] (gn) {IoT nodes};
+\node[box, below=of gn, minimum width=20mm] (ps) {PS-SWIPT };
+\node[sbox, below left=5mm and 10mm of ps, minimum width=20mm] (eh) {EH};
+\node[sbox, below right=9mm and 10mm of ps, minimum width=20mm] (id) {ID};
+\node[box, below=11mm of ps, minimum width=20mm] (bat) {Battery\\state $B_i$};
+
+% --- Bottom: uplink + cyber constraint ---
+\node[box, below=30mm of ctrl, minimum width=25mm] (ul) {Uplink random access};
+\node[box, right=20mm of ul, minimum width=54mm] (cyber) {Cyber constraint\\(exposure / hazard)};
+
+% --- Group frames ---
+\node[gbox, fit=(uav)(assoc)(ctrl), label={[font=\footnotesize]above:UAV side}] {};
+\node[gbox, fit=(gn)(ps)(eh)(id)(bat), label={[font=\footnotesize]above:IoT node side}] {};
+
+% --- Links: downlink path ---
+\draw[arrow] (uav) -- (dl) node[midway, above] {RF };
+\draw[darrow] (assoc.east) -- ($(dl.west)!0.5!(dl.south west)$) node[midway, above, sloped] {serving UAV};
+\draw[arrow] (dl) -- (gn);
+
+% --- Receiver internals ---
+\draw[arrow] (gn) -- (ps);
+\draw[arrow] (ps) -- (eh) node[midway, left] {$\rho_i$};
+\draw[arrow] (ps) -- (id) node[midway, right] {$1-\rho_i$};
+\draw[arrow] (eh) -- (bat);
+\draw[darrow] (id) -- (cyber) node[midway, above, sloped] {ID exposure};
+\draw[darrow] (bat) -- (cyber) node[midway, above, sloped] {battery effect};
+
+% --- Control signaling ---
+\draw[arrow] (ctrl) -- (cmd);
+\draw[arrow] (cmd.east) |- (ps.west);
+
+% --- Feedback / uplink ---
+\draw[darrow] (bat.west) -- ++(-42mm,0) |- (ctrl.east) node[pos=0.35, right] {$B_i$};
+\draw[arrow] (ul) -- (ctrl) node[midway, left] {ACK/metrics};
+\draw[arrow] (ul) -- (cyber) node[midway, above] {activity};
+
+\end{tikzpicture}
+\caption{System architecture: UAV-assisted cyber-aware PS-SWIPT control (UAV optimization + node actuation).}
+\label{fig:arch}
+\end{figure*}
+
+
+
+
+
+\subsection{SCA-Based Cyber-Aware Resource Optimization}\label{subsec:SCA}
+Due to the nonlinear energy harvesting characteristics, contention-based uplink access, and battery-dependent cyber exposure, the formulated optimization problem is highly non-convex. To enable practical implementation at the UAV controller, we adopt a SCA framework, which iteratively replaces non-convex components with locally tight convex surrogates.
+
+Let $x=\{\rho_i[k],\tau_i[k],\seceff_i[k]\}_{i=1,k=0}^{N,K-1}$ denote the control variables within each scheduling frame. In iteration $t$, SCA constructs convex upper bounds (for inequality constraints) and concave lower bounds (for objective terms) using first-order Taylor expansions. For a differentiable function $f(x)$, the local affine approximation around $x^{(t)}$ is given by
+\begin{equation}\label{eq:sca_taylor}
+f(x)\approx f(x^{(t)})+\nabla f(x^{(t)})^\top(x-x^{(t)}).
+\end{equation}
+This approximation is tight at $x^{(t)}$ and ensures monotonic convergence of the SCA iterates.
+
+\subsubsection{Linearization of Nonlinear Energy Harvesting}\label{subsubsec:EHlin}
+Let $x_i[k]=\rho_i[k]P_{r,i}[k]$. The sigmoidal energy harvesting function $\Phi(x_i[k])$ is locally approximated as
+\begin{equation}\label{eq:EHlin}
+\Phi(x_i[k]) \approx \Phi(x_i^{(t)}[k])+\Phi'(x_i^{(t)}[k])\big(x_i[k]-x_i^{(t)}[k]\big),
+\end{equation}
+which becomes affine in $\rho_i[k]$ since $P_{r,i}[k]$ is fixed per frame after downlink broadcast.
+
+\subsubsection{Uplink Contention Modeling}\label{subsubsec:ULcont}
+The uplink success probability is
+\begin{equation}\label{eq:pul}
+p_i^{\mathrm{UL}}[k]=\exp\!\left(-\zeta\Delta\sum_{j\neq i}\lambda_j[k]\right),\quad \lambda_j[k]=\lambda_{\max}\tau_j[k].
+\end{equation}
+To obtain a tractable convex constraint, we enforce a minimum success probability $\bar p_i$ and apply a logarithmic transformation:
+\begin{equation}\label{eq:uplink_lin}
+p_i^{\mathrm{UL}}[k]\ge \bar p_i
+\ \Rightarrow\ 
+\sum_{j\neq i}\tau_j[k]\le -\frac{\ln \bar p_i}{\zeta\Delta\lambda_{\max}},
+\end{equation}
+which is linear in $\tau_j[k]$ and directly enforceable.
+
+To obtain a tractable SCA formulation, we adopt a reliability-constrained design in which the probability of collision-induced success is enforced via \eqref{eq:uplink_lin}, while the objective maximizes the corresponding collision-free uplink throughput. This yields a conservative yet stable cross-layer control policy that guaranties uplink reliability while avoiding the non-convex coupling of access probabilities in the original throughput expression.
+
+\subsubsection{Cyber Exposure Convexification}\label{subsubsec:cyber}
+Instantaneous cyber hazard is
+\begin{equation}\label{eq:hazard}
+\begin{aligned}
+\upsilon_i[k]&=k_i[k]\lambda_i[k](1-\rho_i[k])^{\beta}\,\vis_i[k]\, \\&
+\exp\!\big(-\alpha\,\seceff_i[k]\big)\exp(-\gamma B_i[k]).
+\end{aligned}
+\end{equation}
+Taking logarithms yields
+\begin{equation}\label{eq:loghazard}
+\begin{aligned}
+\log \upsilon_i[k]&=\log k_i[k]+\log \lambda_i[k]+\beta\log(1-\rho_i[k])+ \\& \log \vis_i[k]
+-\alpha\,\seceff_i[k]-\gamma B_i[k].
+\end{aligned}
+\end{equation}
+
+This expression is concave in $(\rho_i[k],\tau_i[k],B_i[k])$. For the exposure constraint, we employ the first-order upper bound at iteration $t$:
+\begin{equation}\label{eq:loghazard_ub}
+\begin{aligned}
+\log &\upsilon_i[k] \le 
+\log \upsilon_i^{(t)}[k]
++\frac{1}{\tau_i^{(t)}[k]}\!\left(\tau_i[k]-\tau_i^{(t)}[k]\right) \\&
+-\frac{\beta}{1-\rho_i^{(t)}[k]}\!\left(\rho_i[k]-\rho_i^{(t)}[k]\right)
+-\alpha\!\left(\seceff_i[k]-\seceff_i^{(t)}[k]\right) \\&
+-\gamma\!\left(B_i[k]-B_i^{(t)}[k]\right),
+\end{aligned}
+\end{equation}
+which is affine in $(\rho_i[k],\tau_i[k],B_i[k])$.
+
+\subsubsection{Battery Dynamics Approximation}\label{subsubsec:batt}
+The battery evolution
+\begin{equation}\label{eq:batt_rec}
+\begin{aligned}
+B_i[k+1]&=B_i[k]+\Delta\Big(\Phi(\rho_i[k]P_{r,i}[k])- \\&(p_{c,i}+\lambda_{\max}\tau_i[k]E_{\mathrm{tx},i}+\psec(\seceff_i[k]))\Big)
+\end{aligned}
+\end{equation}
+becomes affine after substituting the EH surrogate in \eqref{eq:EHlin}.
+
+\subsubsection{Convex Subproblem at Each SCA Iteration}\label{subsubsec:convexsub}
+At each SCA iteration, the UAV controller solves the following convex program,
+\begin{subequations}\label{eq:sca_subproblem}
+\begin{align}
+&\max_{\{\rho_i[k],\tau_i[k],\seceff_i[k]\}} \quad \sum_{i=1}^N U_i(\rho_i,\tau_i)  \label{eq:sca_subproblem_obj}\\
+\text{s.t.}\quad  \\ 
+& 0\le (\rho_i[k], \tau_i[k])\le 1,\ 0\le \seceff_i[k]\le s_{\max},\ \forall i,k \label{eq:sca_subproblem_box}\\
+& \sum_{j\neq i}\tau_j[k]\le -\frac{\ln \bar p_i}{\zeta\Delta\lambda_{\max}},\ \forall i,k \label{eq:sca_subproblem_uplink}\\
+& \sum_{k=0}^{K-1}\Delta\,\widehat{\upsilon}_i^{(t)}[k]\le \Gamma_i,\ \forall i \label{eq:sca_subproblem_cyber}\\
+& B_i[k+1]=B_i[k]+\Delta\Big(\widehat{\Phi}_i^{(t)}[k] \notag\\
+&\qquad -(p_{c,i}+\lambda_{\max}\tau_i[k]E_{\mathrm{tx},i}+\psec(\seceff_i[k]))\Big),\ \forall i,k
+\label{eq:sca_subproblem_batt}\\ 
+& B_{\min,i}\le B_i[k]\le B_{\max,i},\ \forall i,k \label{eq:sca_subproblem_battbounds}
+\end{align}
+\end{subequations}
+
+where $U_i(\rho_i,\tau_i)\triangleq
+\sum_{k=0}^{K-1}\Delta\,\lambda_{\max}\tau_i[k]\;\bar r_i^{\mathrm{UL}}[k],$ 
+with
+$\bar r_i^{\mathrm{UL}}[k]=\log_2\!\big(1+\gamma_i^{\mathrm{UL}}[k]\big)$,
+and the expectation is approximated using the instantaneous channel realization in each frame.
+
+Also, $\widehat{\Phi}_i^{(t)}[k]$ denotes the affine EH surrogate in \eqref{eq:EHlin} and $\widehat{\upsilon}_i^{(t)}[k]$ is obtained by exponentiating the affine upper bound in \eqref{eq:loghazard_ub}. The utility $U_i(\rho_i,\tau_i)$ corresponds to the expected uplink throughput contribution in \eqref{eq: throughput} evaluated using the current channel statistics.
+
+
+
+\subsubsection{Overall SCA Algorithm}\label{subsubsec:sca_algo}
+
+Based on the solution developed, the SCA algorithm of the system is developed as Algorithm \ref{alg:SCA}.
+
+\begin{algorithm}[]
+\caption{Cyber-Aware PS-SWIPT via SCA}\label{alg:SCA}
+\begin{algorithmic}[1]
+\STATE \textbf{Input:} $\{P_{r,i}[k]\}$, $B_i[0]$, $\{k_i[k]\}$, $\{\vis_i[k]\}$, system parameters, tolerance $\epsilon$, max iterations $T_{\max}$ 
+\STATE \textbf{Initialize:} feasible $(\rho_i^{(0)}[k],\tau_i^{(0)}[k],\seceff_i^{(0)}[k])$ for all $i,k$
+\FOR{$t=0,1,\dots,T_{\max}-1$}
+    \STATE Construct convex surrogates $\widehat{\Phi}_i^{(t)}[k]$ via \eqref{eq:EHlin} and cyber upper bounds via \eqref{eq:loghazard_ub}
+    \STATE Solve convex subproblem \eqref{eq:sca_subproblem} to obtain $(\rho_i^\star[k],\tau_i^\star[k],\seceff_i^\star[k])$
+    \STATE Update $(\rho_i^{(t+1)}[k],\tau_i^{(t+1)}[k],\seceff_i^{(t+1)}[k])\leftarrow (\rho_i^\star[k],\tau_i^\star[k],\seceff_i^\star[k])$
+    \IF{$\|\rho^{(t+1)}-\rho^{(t)}\|+\|\tau^{(t+1)}-\tau^{(t)}\|\le \epsilon$}
+        \STATE \textbf{break}
+    \ENDIF
+\ENDFOR
+\STATE Broadcast $\{\rho_i[k],\tau_i[k],\seceff_i[k]\}$ to IoT nodes for actuation
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsection{TinyML Policy Approximation for Real-Time Control}\label{subsec:tinyml}
+
+Although the SCA framework in Section~\ref{subsec:SCA} yields optimal resource allocation policies, solving the convex subproblem in~\eqref{eq:sca_subproblem} in every scheduling frame imposes computational overhead that may be prohibitive for real-time operation on resource-constrained UAV platforms. To address this, we propose a lightweight neural policy $\pi_\theta$ that approximates SCA mapping through supervised imitation learning, enabling microsecond-level inference without repeated convex solving.
+
+\subsubsection{Dataset Generation (Teacher: SCA)}\label{subsubsec:data}
+A data set of state-action pairs is constructed by executing the SCA solver under various operating conditions, randomizing channel realizations, initial battery states, adversary visibility indices $\vis_i[k]$, and cyber-tolerance 
+levels $\Gamma$. For each node $i$ and slot $k$, the compact state vector is defined as
+%
+\begin{equation}\label{eq:statevec}
+    \mathbf{s}_i[k] = \bigl[B_i[k],\ P_{r,i}[k],\ k_i[k],\ 
+    \vis_i[k]\bigr]^\top \in \mathbb{R}^4,
+\end{equation}
+%
+where $P_{r,i}[k]$ is the RF power received at node $i$ during slot $k$. 
+
+The corresponding SCA-optimal action vector is,
+%
+\begin{equation}\label{eq:label}
+    \mathbf{a}_i^\star[k] = \bigl[\rho_i^\star[k],\ \tau_i^\star[k],\ 
+    \seceff_i^\star[k]\bigr]^\top \in [0,1]^3.
+\end{equation}
+%
+A total of $N_{\mathrm{train}}$ state-action pairs are collected in randomized episodes, with separate holdout sets reserved for validation and evaluation.
+
+\subsubsection{Policy Model and Inference}\label{subsubsec:model}
+
+The policy $\pi_\theta$ is implemented as a multilayer perceptron~(MLP) with two hidden layers and sigmoid output activations, ensuring that all predicted actions remain within their physical limits $[0,1]$ without explicit projection. The architecture is intentionally compact to satisfy the memory and computation constraints of embedded UAV microcontrollers. The learned policy maps the state vector~\eqref{eq:statevec} to control actions as,
+%
+\begin{equation}\label{eq:policy}
+    \bigl(\hat{\rho}_i[k],\ \hat{\tau}_i[k],\ 
+    \hat{\seceff}_i[k]\bigr) = \pi_\theta\!\left(\mathbf{s}_i[k]\right),
+\end{equation}
+%
+with sigmoid output activations to satisfy $[0,1]$ bounds.
+
+\subsubsection{Training}\label{subsubsec:training}
+The policy is trained by minimizing the mean squared error between predicted and SCA-optimal actions over the collected dataset,
+$\mathcal{D}$:
+%
+\begin{equation}\label{eq:tinyml_loss}
+    \mathcal{L}(\theta) = \frac{1}{|\mathcal{D}|} 
+    \sum_{(\mathbf{s},\,\mathbf{a}^\star)\,\in\,\mathcal{D}} 
+    \bigl\|\pi_\theta(\mathbf{s}) - \mathbf{a}^\star\bigr\|^2.
+\end{equation}
+%
+Optimization is performed using the Adam optimizer with cosine annealing of the learning rate. Input features are normalized to $[0,1]$ using training-set statistics prior to both training and inference. The model checkpoint with the lowest validation loss is retained for deployment.
+
+\subsubsection{Deployment Strategy}\label{subsubsec:deploy}
+During deployment, the UAV controller collects $\mathbf{s}_i[k]$ from associated nodes and applies $\pi_\theta$ via~\eqref{eq:policy} to produce near-optimal $\{\rho_i[k], \tau_i[k], \seceff_i[k]\}$ without solving~\eqref{eq:sca_subproblem}. Periodic re-optimization using SCA can be triggered when constraint violations are detected (e.g., exposure budget nearing $\Gamma_i$ or persistent battery depletion), enabling adaptive and 
+robust long-term operation.
+
+
+
+
+\section{Simulation Results}\label{section6-simultion results}
+
+The parameters utilized for the simulation section are given in Table~\ref{tab:params} below.
+
+\begin{table}[t]
+\centering
+\caption{System Parameters Used in the UAV–IoT Model}
+\label{tab:params}
+\begin{tabular}{l c c}
+\hline
+\textbf{Parameter} & \textbf{Symbol} & \textbf{Value} \\
+\hline
+Number of UAVs & $M$ & 2 \\
+Number of IoT nodes & $N$ & 20 \\
+Service area & -- & $500 \times 500$ m \\
+UAV altitude & $h$ & 100 m \\
+UAV trajectory radius & $r$ & 150 m \\
+LoS path-loss exponent & $\alpha_{\mathrm{LoS}}$ & 2.0 \\
+NLoS path-loss exponent & $\alpha_{\mathrm{NLoS}}$ & 3.5 \\
+LoS excess loss & $n_{\mathrm{LoS}}$ & 1 dB \\
+NLoS excess loss & $n_{\mathrm{NLoS}}$ & 20 dB \\
+Noise power & $\sigma^2$ & $-100$ dBm \\
+UAV transmit power & $P_t$ & 40 dBm (10 W) \\
+EH sigmoid parameter & $A$ & 3.0 \\
+EH sensitivity threshold & $B$ & 0.3 \\
+Battery capacity & $B_{\max}$ & 1.0 (norm.) \\
+Circuit power & $P_c$ & 0.02 norm/s \\
+Tx energy per attempt & $E_{\mathrm{tx}}$ & 0.005 norm \\
+Max attempt rate & $\lambda_{\max}$ & 5 /s \\
+Slot duration & $\Delta$ & 0.1 s \\
+Slots per frame & $K$ & 50 \\
+Hardening coefficient & $\alpha_{\mathrm{sec}}$ & 2.0 \\
+Exposure sensitivity & $\beta$ & 2.0 \\
+Battery depletion sens. & $\gamma$ & 1.0 \\
+Contention parameter & $\zeta$ & 0.1 \\
+Min success probability & $\bar{p}$ & 0.5 \\
+SCA max iterations & -- & 20 \\
+Random seed & -- & 42 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Network Topology}
+The simulated network topology is shown in Fig.~\ref{fig:topology}. The system consists of two UAVs that execute pre-planned circular trajectories within a $500 \times 500$~m service area, providing intermittent SWIPT coverage to $N = 20$ IoT ground nodes that are randomly distributed. The trajectories are offset by $180^\circ$ in phase, ensuring that in any given slot at least one UAV maintains proximity to the central service region. 
+
+\begin{figure}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 0cm 0cm, clip, scale=0.62]{figures/fig01_topology.png}
+ \caption{Deployment topology of the simulated UAV-assisted SWIPT network. Two UAVs execute circular service trajectories of radius $r = 150$~m centered 
+at $(150, 250)$~m and $(350, 250)$~m respectively, at a fixed altitude of $h = 100$~m. The $N = 20$ IoT ground nodes are randomly distributed across a $500 \times 500$~m service area. }
+  \label{fig:topology}
+\end{figure}
+
+
+Figure ~\ref{fig:vulnerability} presents the spatial distribution of cyber-risk within the IoT network under the proposed SCA framework at the default tolerance $\Gamma = 0.1$. The vulnerability map shows a clear spatial gradient that complies with the geometry of the UAV service region. 
+
+As can be seen from the Fig.~\ref{fig:vulnerability}, the nodes located within the overlapping coverage zone of the two UAV trajectories  Nodes located within the overlapping coverage zone of the two UAV trajectories, centered near $(250, 250)$~m, benefit from strong channels, high received power, and frequent EH opportunities, thereby resulting in low attack exposure ($\bar{A}_i < 0.02$). In contrast, the nodes positioned near the boundary of the service area are assigned to UAVs at large distances, which reduces both communication reliability and EH capabilities. This reduction in battery state weakens the effective hardening factor $\exp(-\alpha \seceff_i)$, and the elevated transmission vulnerability under weak channel conditions increases $\psi(1-\rho_i)$, jointly driving $\bar{A}_i$ above $0.06$. 
+
+This confirms that the cyber hazard model in~\eqref{eq: exposure model} correctly captures the physical coupling between spatial channel conditions, energy state, and attack exposure, and underscores the importance of topology-aware resource allocation in adversarial UAV-IoT deployments.
+
+
+\begin{figure}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 0cm 0cm, clip, scale=0.62]{figures/fig03_vulnerability_map.png}
+ \caption{Spatial cyber-risk distribution across the IoT network under the proposed SC. Each node is colored according to its mean attack success probability $\bar{A}_i$, computed over the full frame duration.}
+  \label{fig:vulnerability}
+\end{figure}
+
+
+\subsection{Performance analysis of the SCA Policy}
+
+\begin{figure}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 0cm 0cm, clip, scale=0.557]{figures/fig04_attack_vs_gamma.png}
+\caption{Mean attack success probability $\bar{A}_i$ as a function of the cyber-tolerance parameter $\Gamma$ for the proposed SCA framework and four baseline strategies.}
+\label{fig:attack_gamma}
+\end{figure}
+
+The responsiveness of the mean attack success probability $\bar{A}_i$ is evaluated against the cyber-tolerance parameter $\Gamma$ in Fig.~\ref{fig:attack_gamma}. Here, it compares the proposed policy against four other baseline models - static, rate-greedy, energy-greedy, and security-first. As can be seen, the proposed SCA framework is the only strategy that provides a monotonic and controlled increase in the probability of attacks with increasing $\Gamma$, which spreads from $\bar{A}_i \approx 0.01$ under strict security enforcement when the restriction is fully relaxed. This performance is achieved by the mechanism of the exposure constraint in \eqref{eq:sca_subproblem_cyber}. The exposure constraint forces the optimizer to suppress $\tau_i$ at low $\Gamma$ and increase $\seceff_i$ to satisfy the hazard budget. However, at high $\Gamma$, it allows more aggressive transmission and reduced security hardening, thus admitting higher attack exposure in exchange for throughput gains. The smooth and monotone nature of the response confirms that the proposed framework provides a continuous and predictable regulation of cyber-exposure within the system. 
+
+
+When considering the baselines, the rate-greedy strategy has the highest fixed attack probability at $\bar{A}_i \approx 0.49$. This is due to the aggressive duty cycle and the lack of security effort in this approach. Rate-focused systems simultaneously maximize the adversary observability through high transmission activity while also eliminating any hardening attenuation from the hazard ate. The static baseline also sits on a moderate fixed exposure at $\bar{A}_i \approx 0.15$, which reflects a balanced, yet nonadaptive, parameter assignment. 
+
+The EH-greedy and security-first baselines both achieve near zero-attack probabilities since the former implements restricted transmission activity that limits adversary observability while the latter implements maximum security hardening that suppresses the exponential factor $\exp(-\alpha \seceff_i)$ in~\eqref{eq:hazard} to its minimum value. This confirms that low attack probability alone does not provide sufficient service capacity without jointly considering communication performance.
+
+The inability of the four baselines to modulate the security posture in response to $\Gamma$ is a result of the individual architecture. The fixed parameter policies are not embedded with a mechanism to consider the security budget $\Gamma$ in an adjusted resource allocation decision. This shows that the proposed cross-layer framework, which directly embeds the exposure constraint into the optimization problem, enables operator-level policy-driven regulation of attack surface. 
+
+
+
+
+
+\begin{figure}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 0cm 0cm, clip, scale=0.557]{figures/fig05_energy_efficiency.png}
+ \caption{Energy efficiency as a function of UAV transmit power $P_t$ for the proposed SCA framework, the Static baseline, and the EH-Greedy baseline.}
+  \label{fig:ee_pt}
+\end{figure}
+
+
+The energy efficiency across the transmit power range $P_t \in [20,40]$dBm, which is the achieved sum throughput normalized by the total transmit power of the UAV, is shown in Fig.~\ref{fig:ee_pt}. As can be seen, one clear feature of energy efficiency is the strict monotonic efficiency decline with increasing $P_t$ in the proposed SCA framework, as well as the static and EH-greedy frameworks. This can be associated with the logarithmic saturation of the uplink spectral efficiency  $r_i[k] = \log_2(1 + \gamma_i^{\mathrm{UL}}[k])$, which shows that with increasing $P_t$ $\gamma_i^{\mathrm{UL}}$ increases proportionally while $r_i$ increases logarithmically.  
+
+It can also be seen that the proposed SCA framework achieves a consistent and substantial efficiency advantage over the considered baselines throughout the $P_t$ range. At $P_t = 20$~dBm the SCA reaches approximately $3{,}520$~bits / s/Hz / W, and compared to $1{,}680$ for Static and $560$ for EH-greedy, this shows that SCA-achieves an efficiency improvement of $2.1\times$ and $6.3\times$ respectively. This improvement is achieved through joint optimization of $\rho_i[k]$ and $\tau_i[k]$ in response to instantaneous channel conditions in the proposed SCA framework. This allows the framework to share the available signal between ID and EH to maximize the throughput contribution per unit power. The static baseline does not have this flexibility since it implements a fixed value $\rho$, while the gray EH baseline provides more priority to EH.  
+The EH-greedy baseline consistently under-performs across the entire range, although it prioritizes EH. This shows that aggressive EH at the expense of ID is a poor strategy when the overall objective of the system is to achieve better communication throughput. Regardless of $P_t$, the system cannot provide a sufficient signal for ID. 
+
+An important observation is that all three frameworks achieve a unified energy efficiency at high $P_t$, and this can be attributed to that when strategies approach the noise-limited region the additional power from $P_t$ necessarily provides diminishing throughput returns. These results demonstrate that an intelligent adaptive PS-SWIPT implementation is essential to achieve energy-efficient operation, especially in UAV-assisted SWIPT-enabled IoT networks. 
+
+
+
+
+
+\begin{figure*}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 0cm 1.5cm, clip, scale=0.65]{figures/fig08_cdfs.png}
+\caption{Distribution of network performance across the IoT nodes. 
+(a)~Throughput CDF: node throughput range from approximately $70$ to $200$~bits/s/Hz, with the median node achieving around $150$~bits/s/Hz. 
+(b)~Attack probability CDF: all nodes operate within the narrow range $A_i \in [0.00, 0.07]$, with $80\%$ of nodes maintaining $A_i < 0.055$, confirming cyber-risk is successfully bound across the entire network.}
+\label{fig:cdfs}
+\end{figure*}
+
+
+Figure ~\ref{fig:cdfs} shows the distribution of network performance across IoT nodes. It provides the cumulative distribution functions (CDF) of two key performance metrics under the proposed SCA-framework at $\Gamma = 0.1$.
+
+Fig.~\ref{fig:cdfs}(a) shows the CDF throughput across the $N=20$ nodes. As can be seen, the distribution spans from approximately $70$~bits/s/Hz at the lowest decile to $200$~bits/s/Hz at the highest, and has a media of $150$~bits/s/Hz. This distribution showcases that no node achieves near-zero throughput, which confirms that the framework ensures that no priority is given to well-positioned nodes that can result in distant or low-channel nodes receiving poor throughput. This shows that the battery dynamics constraint in \eqref{eq:sca_subproblem_batt} prevents the nodes from fully depleting the available energy, thus ensuring minimum transmission activity even during unfavorable channel conditions.
+Figure \ref{fig:cdfs}(a) also indicates that the resources are distributed across a broad range of operating points, demonstrating the spatial heterogeneity of the network. The smooth and gradual increase of the CDF shows that the resources are not concentrated at a single operating point.
+
+
+Fig. \ref{fig:cdfs}(b) presents the attack probability CDF, and as can be seen, all $N=20$ nodes operate within the narrow range of $A_i \in [0.00, 0.07]$, with approximately $80\%$ of nodes maintaining $A_i < 0.055$. The sharp increase of CDF around $A_i = 0.065$-$0.070$ highlights distant nodes from the direct UAV trajectory that can be seen in Fig.\ref{fig:vulnerability}. The distribution is also concentrated below the theoretical maximum of $A_{\max} = 1 - e^{-\Gamma} \approx 0.095$ at $\Gamma = 0.1$ that confirms that the cumulative exposure constraint is satisfied and enforced at each individual node. This per-node bounded behavior is achieved through the per-node exposure constraint in \eqref{eq:sca_subproblem_cyber}, which prevents any single node from becoming a disproportionate vulnerability despite the position or channel conditions.
+
+
+
+
+
+The scalability of the proposed SCA framework is presented in Fig. \ref{fig:scalability}. Assesses the scalability of the sum throughput and the solver time per-frame as $N$ increases from 5 to 40. 
+
+The sum throughput curve shows a consistent increase and is expected considering that each additional node contributes an independent uplink channel whose throughput can be exploited by the SCA framework through coordinated power splitting and access scheduling. The rate of growth is steepest at the earlier increments, after which it begins to flatten as contention effects — governed by the collision success probability in~\eqref{eq:pul} — increasingly limit 
+the per-node contribution of additional devices. 
+Specifically, as $N$, the aggregate effort intensity $\sum_{j \neq i} \lambda_j[k]$ increases, thus reducing the uplink success probability per-node $p_i^{\mathrm{UL}}[k]$. This can also be considered to partially offset the throughput gains of any additional nodes. 
+
+The SCA runtime curve reflects the quadratic growth in the number of optimization variables with the increasing number of nodes. With increasing nodes, the variables increase as $3NK$ control variables and $NK$ battery state variables. For example, at $N = 20$ and $K = 50$, the convex subproblem in ~\eqref{eq:sca_subproblem} contains $3{,}000$ decision variables and approximately $5{,}000$ constraints, placing it at the boundary of tractable real-time operation of frame-level scheduling. 
+
+This shows that the proposed SCA framework is practically deployable within small-to-medium scale networks (ex: $N \leq 20$), where solve times remain within a single frame duration for offline or periodic re-optimization. Also, the increment pattern of SCA runtime beyond $N=25$ nodes, confirms the necessity of the TinyML policy approximation introduced in Section~\ref{subsec:tinyml}. 
+
+
+\begin{figure}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 0cm 0cm, clip, scale=0.557]{figures/fig09_scalability.png}
+ \caption{Scalability of the proposed SCA framework as a function of the number of IoT nodes $N$, evaluated at $\Gamma = 0.1$.}
+\label{fig:scalability}
+\end{figure}
+
+\subsection{Performance analysis of the TinyML policy}
+\begin{figure*}[t]
+\centering
+
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[
+    width=\textwidth,
+    keepaspectratio,
+    trim=0cm 0cm 20cm 1cm,
+    clip
+]{figures/fig10_tinyml_matching.png}
+\caption{Power-splitting ratio $\rho$. }
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[
+    width=\textwidth,
+    keepaspectratio,
+    trim=10cm 0cm 10cm 1cm,
+    clip
+]{figures/fig10_tinyml_matching.png}
+\caption{Duty cycle $\tau$.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+\centering
+\includegraphics[
+    width=\textwidth,
+    keepaspectratio,
+    trim=20cm 0cm 0cm 1cm,
+    clip
+]{figures/fig10_tinyml_matching.png}
+\caption{Security effort $s$.}
+\end{subfigure}
+
+\caption{Action-matching accuracy of the three variables in the trained TinyML policy ($\pi_\theta$) against the SCA teacher.}
+\label{fig:tinyml_matching}
+\end{figure*}
+
+To evaluate the performance of the proposed TinyML policy, Fig.\ref{fig:tinyml_matching} compares the precision of the action-matching of the policy ($\pi_\theta$) with the SCA policy. Here, the comparison is made with the SCA teacher in $N_{\mathrm{test}} = 1{,}500$ holdout test samples that are drawn from operating conditions not present during training.
+
+It can be seen in Fig.~\ref{fig:tinyml_matching}(a), that the PS-ratio $\rho$ is approximated with high fidelity, achieving a mean absolute error (MAE) of $= 0.0237$ and variance $R^2 = 0.8434$. The scatter plot shows a tight linear relationship between the predicted and true values across almost the full operating range ($\rho \in [0.35,1.0]$, thus confirming that the four-dimensional state vector $\mathbf{s}_i[k] = [B_i[k], P_{r,i}[k], k_i[k], v_i[k]]^\top$ provides sufficient information for the MLP to learn the SCA mapping for $\rho$. 
+
+The concentration of the SCA solution within the range $[0.6-0.8]$ can be considered consistent with the moderate-to-high allocation of EH observed in Fig.~\ref{fig:ee_pt}. This also helps to simplify the learning task by reducing the effective output range of $\rho$ that the policy should otherwise consider.
+
+
+Fig.~\ref{fig:tinyml_matching}(b) presents the matching accuracy of the duty cycle $(\tau)$, and the results show that it has an MAE of $0.2520$ and a $R^2$ of $0.4111$. The scatter plot shows that the SCA teacher produces near-binary $\tau$ assignments, thus clustering training near $\tau = 0$ and $\tau = 1$ with few intermediate values. This behavior arises due to the manner in which the SCA objective is formed. Maximizing the sum-throughput subject to  the contention constraint 
+in~\eqref{eq:sca_subproblem_uplink} results in $\tau$ being pushed to the constraint boundary, thus producing off-limit access decisions. 
+Thus, the MLP adjusts to the mean of the constraint boundaries and not its modes, thus predicting the intermediate values for both extremes. 
+
+This results in a reduction of $R^2$ in duty cycle matching, but the impact on practical throughput is limited since the contention constraint ensures that the aggregate duty cycle remains within the feasible operating region regardless of the individual values of $\tau$. 
+
+On the other hand, the matching of the security effort shown in Fig.~\ref{fig:tinyml_matching}(c) achieves MAE $=0.018$ and $R^2 = 0.2327$. The low $R^2$ shows the limited variance in the SCA solution for the security effort variable. As can be seen, both the student and the teacher variables concentrate around $s \approx 0.5,$ thus reducing the absolute error. The behavior shown in the figure is consistent with the balance of energy-security in~\eqref{eq:tinyml_loss}, which models the optimal security effort as relatively insensitive to the instantaneous state at the default operating point in $\Gamma = 0.1,$, thus leading the SCA to consistently recommend moderate hardening regardless of channel or battery conditions.
+ 
+
+
+\begin{figure}[t]
+\centering
+ \includegraphics[trim= 0cm 0cm 13.7cm 0cm, clip, scale=0.557]{figures/fig12_edge_cases.png}
+\caption{Robustness of the trained TinyML policy ($\pi_\theta$) under out-of-distribution edge-case operating conditions.}
+\label{fig:edge_cases}
+\end{figure}
+
+
+Fig.~\ref{fig:edge_cases} evaluates the robustness of the trained TinyML policy under four edge-case operating conditions, i.e., low battery, high visibility, low channel, and high channel scenarios. These conditions are outside the training distribution and show the ability of the policy to generalize beyond the nominal operating region.
+
+Under low battery condition ($B_i = 0.06 \approx B_{\min}$), the TinyML policy achieves a throughput exceeding that of SCA. This can be associated with the structural asymmetry of the two approaches under low-battery scenarios. The SCA solver is constrained by the battery floor inequality ($B_i[k+1] \geq B_i[k] - \Delta(p_{c,i} + \lambda_{\max}\tau_i[k] E_{tx,i} + \psec(\seceff_i[k]))$), and becomes highly conservative near $B_{\min}$ this reducing $\tau_i$ aggressively to avoid constraint violation.
+However, the TinyML policy is trained across diverse battery levels including near-depletion states, and is therefore capable of providing a smoother response that maintains the duty cycle without violating the floor, thus achieving higher throughput. This shows that the TinyML policy is capable of generalizing the SCA behavior by avoiding over-conservatism at boundary conditions.
+
+
+At the high-visibility ($v_i = 1.0$) and high-channel   ($\bar{x}_i \times 5$) scenarios, the TinyML achieves $93\%$ and $95\%$ of SCA throughput respectively. These near unity performances show that the policy generalizes well with the conditions of increased adversary observability and strong channel gain. Both these conditions shift the optimal  $(\rho, \tau, \seceff)$ operating point, but within the learned set of SCA solution. 
+
+The largest performance gap is seen in the low channel condition ($\bar{x}_i \times 0.1$), with the TinyML retaining only $84\%$ of SCA throughput. In a severely degraded channel, the normalized power $\bar{x}_i[k]$ falls below the sensitivity threshold of the non-linear EH model, thus places the nodes in an operating region that creates marginal EH and ID. This condition is under-represented in the training dataset since it rarely occurs. The $16\%$ performance gap in the low-channel scenario motivates the periodic SCA re-optimization trigger as given in Section~\ref{subsec:tinyml}.
+
+
+Overall, the TinyML policy achieves an average throughput retention of $\approx 92\%$ across all four edge cases while operating at a reduced latency when compared with the SCA-solver. Thus, the proposed SCA-TinyML architecture can be considered as capable of providing a practically deployable solution for the real-time cyber-aware resource management in UAV-assited IoT networks.
+
+
+
+
+
+
+\section{Conclusion}\label{section7-conclusion}
+
+This paper presented a cyber-aware optimization framework for UAV-assisted SWIPT-enabled IoT networks, where communication performance, energy harvesting efficiency, and cyber-risk exposure are jointly considered in the resource allocation process. The proposed framework introduces a cyber-tolerance control parameter that enables the system to regulate security exposure while maintaining efficient energy and communication operation. To address the resulting non-convex optimization problem, a successive convex approximation (SCA) based solution was developed to iteratively determine optimal resource allocation policies.
+
+Simulation results demonstrate that the proposed approach effectively balances the competing objectives inherent in SWIPT systems. The framework dynamically adjusts system behavior according to the cyber-tolerance parameter, allowing network operators to control the trade-off between communication performance and cyber resilience. The results also show that the system achieves improved energy efficiency by avoiding excessive transmit power and by adapting the power-splitting ratio according to spatial channel conditions. Convergence analysis confirms that the optimization algorithm stabilizes rapidly, indicating practical computational feasibility.
+
+Overall, the results highlight the importance of integrating security considerations into SWIPT resource allocation mechanisms, particularly in UAV-assisted IoT deployments where communication, energy, and cyber vulnerabilities are tightly coupled. By jointly addressing these dimensions, the proposed framework provides a flexible and adaptive solution for managing complex trade-offs in future wireless networks.
+
+\section{Future Directions}
+Several research directions emerge from this work. First, the adversary visibility index in this model is treated as a known exogenous input whereas future work may integrate online learning techniques to infer attacker proximity and observation capability from traffic patterns. Second, the security-effort variable currently abstracts multiple cyber mechanisms into a single dimension. Third, in this study, the UAV trajectories are predetermined, in future studies, jointly optimizing the UAV paths and hovering locations under the proposed model would enable cyber-aware aerial network planning. Finally, hardware-in-the-loop validation using software-defined radios and embedded SWIPT platforms represents a critical step toward real-world deployment. 
+
+
+
+
+
+\bibliographystyle{ieeetr}
+\bibliography{ref}
+
+
+
+\end{document}
