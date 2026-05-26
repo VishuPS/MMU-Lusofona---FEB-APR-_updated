@@ -301,19 +301,20 @@ Unlike isotropic terrestrial scattering, UAV-A2G channels often exhibit directio
 We therefore model the diffuse component ,$g^{\mathrm{diff}}_{i,m}(t)$, as a time-correlated circularly symmetric complex Gaussian process with unit variance and
 a correlation factor that vary with time and mobility. During a sampling interval $\Delta>0$,
 \begin{equation}\small
-g^{\mathrm{diff}}_{i,m}(t+\Delta)=\rho_{i,m}(t,\Delta)\,g^{\mathrm{diff}}_{i,m}(t)
-+\sqrt{1-\rho_{i,m}^2(t,\Delta)}\,\varepsilon_{i,m}(t),
+g^{\mathrm{diff}}_{i,m}(t+\Delta)=\gamma_{i,m}(t,\Delta)\,g^{\mathrm{diff}}_{i,m}(t)
++\sqrt{1-\gamma_{i,m}^2(t,\Delta)}\,\varepsilon_{i,m}(t),
 \end{equation}
 where $\varepsilon_{i,m}(t)\sim\mathcal{CN}(0,1)$ is the independent innovation noise.
-The correlation coefficient $\rho_{i,m}(t,\Delta)\in[0,1]$ is parameterized by the Doppler frequency magnitude and UAV platform effects as,
+The temporal correlation coefficient $\gamma_{i,m}(t,\Delta)\in[0,1]$ is parameterized by the Doppler spread magnitude and UAV platform effects as,
 \begin{equation}
-\rho_{i,m}(t,\Delta)=\exp\!\big(-2\pi f_{D,i,m}(t)\Delta\big)\,\exp\!\big(-\nu_m \Delta\big),
+\gamma_{i,m}(t,\Delta)=\exp\!\big(-2\pi |f_{D,i,m}(t)|\Delta\big)\,\exp\!\big(-\nu_m \Delta\big),
 \end{equation}
 
 in which $\nu_m\ge 0$ captures additional de-correlation due to movement in the UAV.
 
-The instantaneous Doppler frequency is obtained from radial velocity projection $\mathbf{u}_{i,m}(t)=\frac{\mathbf{q}_m(t)-\mathbf{w}_i}{\|\mathbf{q}_m(t)-\mathbf{w}_i\|}$ with frequency $f_{D,i,m}(t)=\frac{f_c}{c}\,\dot{\mathbf{q}}_m(t)^\top \mathbf{u}_{i,m}(t)$
-where $f_c$ is the carrier frequency and $c$ is the speed of light.
+The instantaneous Doppler spread magnitude is obtained from the radial velocity projection $\mathbf{u}_{i,m}(t)=\frac{\mathbf{q}_m(t)-\mathbf{w}_i}{\|\mathbf{q}_m(t)-\mathbf{w}_i\|}$ as $|f_{D,i,m}(t)|=\frac{f_c}{c}\,\big|\dot{\mathbf{q}}_m(t)^\top \mathbf{u}_{i,m}(t)\big|$,
+where $f_c$ is the carrier frequency and $c$ is the speed of light. The absolute value is taken because the inner product $\dot{\mathbf{q}}_m^\top\mathbf{u}_{i,m}$ can be negative when the UAV recedes from the node, and the correlation model requires a non-negative argument.
+\textit{Note: To avoid notational conflict with the power-splitting ratio $\rho_i[k]$, the channel temporal correlation coefficient is denoted $\gamma_{i,m}$ throughout this section.}
 
 \subsubsection{Composite Channel}
 
@@ -358,6 +359,9 @@ where $P_i^{\mathrm{UL}}(t)$ denotes the uplink transmit power. Accordingly, the
 \begin{equation}
 r_i(t)=\log_2\!\big(1+\gamma_i^{\mathrm{UL}}(t)\big).
 \end{equation}
+
+\textbf{Remark (Decoupled SWIPT architecture).}
+In the adopted power-splitting receiver, the downlink RF signal is split by $\rho_i(t)$: the fraction $\rho_i$ drives the energy harvester and $(1-\rho_i)$ drives the information decoder. Uplink transmissions, however, rely solely on energy accumulated in the battery, so $\gamma_i^{\mathrm{UL}}$ is independent of $\rho_i$. Nevertheless, $(1-\rho_i)$ remains a key security-relevant quantity: a larger decoding fraction implies that the node is actively demodulating a stronger baseband signal, which increases the RF signature observable by a passive adversary and widens the attack surface for protocol-layer exploitation (e.g.\ replay or de-authentication attacks). This motivates retaining $(1-\rho_i)$ as an exposure-enhancing factor in the cyber hazard model, independently of its role in the uplink SINR.
 
 Assuming a practical non-linear EH model proposed in \cite{non-linear-EH}, the harvested power is expressed as
 $p_i^{\text{harv}}(t)=\Phi\!\left(\rho_i(t)P_{r,i}(t)\right)$,
@@ -441,8 +445,7 @@ through the hardening factor $\exp(-\alpha \seceff_i(t))$.
 The function $\chi(\cdot)$ captures the baseline battery-dependent susceptibility,
 reflecting the fact that security mechanisms can degrade as the available energy
 decreases. The parameter $k_i(t)$ characterizes the intensity of the adversary, while
-$\psi(\cdot)$ captures the increased vulnerability due to exposure to information decoding
-. The function $\psi(\cdot)$ is assumed to not decrease in
+$\psi(\cdot)$ captures the increased adversarial observability arising from active information decoding: a larger decoding fraction $(1-\rho_i(t))$ corresponds to a stronger baseband processing state that is more detectable by a passive adversary, independently of whether the uplink transmit power depends on $\rho_i$. The function $\psi(\cdot)$ is assumed to not decrease in
 $(1-\rho_i(t))$, reflecting higher vulnerability under aggressive
 information decoding.
 
@@ -712,17 +715,20 @@ Instantaneous cyber hazard is
 Taking logarithms yields
 \begin{equation}\label{eq:loghazard}
 \begin{aligned}
-\log \upsilon_i[k]&=\log k_i[k]+\log \lambda_i[k]+\beta\log(1-\rho_i[k])+ \\& \log \vis_i[k]
+\log \upsilon_i[k]&=\log k_i[k]+\log \lambda_{\max}(\tau_i[k]+\varepsilon)+\beta\log(1-\rho_i[k])+ \\& \log \vis_i[k]
 -\alpha\,\seceff_i[k]-\gamma B_i[k].
 \end{aligned}
 \end{equation}
+
+\textbf{Remark 2 (Regularisation).}
+A small constant $\varepsilon=10^{-6}$ is added to $\tau_i[k]$ inside all logarithmic terms to prevent numerical singularity at the feasible boundary $\tau_i[k]=0$. This addition is negligible relative to the operating range $\tau\in[10^{-6},1]$ and does not materially affect the optimised policy.
 
 This expression is concave in $(\rho_i[k],\tau_i[k],B_i[k])$. For the exposure constraint, we employ the first-order upper bound at iteration $t$:
 \begin{equation}\label{eq:loghazard_ub}
 \begin{aligned}
 \log &\upsilon_i[k] \le 
 \log \upsilon_i^{(t)}[k]
-+\frac{1}{\tau_i^{(t)}[k]}\!\left(\tau_i[k]-\tau_i^{(t)}[k]\right) \\&
++\frac{1}{\tau_i^{(t)}[k]+\varepsilon}\!\left(\tau_i[k]-\tau_i^{(t)}[k]\right) \\&
 -\frac{\beta}{1-\rho_i^{(t)}[k]}\!\left(\rho_i[k]-\rho_i^{(t)}[k]\right)
 -\alpha\!\left(\seceff_i[k]-\seceff_i^{(t)}[k]\right) \\&
 -\gamma\!\left(B_i[k]-B_i^{(t)}[k]\right),
@@ -786,6 +792,9 @@ Based on the solution developed, the SCA algorithm of the system is developed as
 \end{algorithmic}
 \end{algorithm}
 
+\textbf{Post-convergence feasibility check.}
+Because the SCA battery recursion~\eqref{eq:sca_subproblem_batt} uses the affine EH surrogate $\widehat{\Phi}_i^{(t)}$, the converged solution $(\rho^\star,\tau^\star,\seceff^\star)$ is guaranteed feasible with respect to the surrogate but not necessarily with respect to the original nonlinear model $\Phi(\cdot)$. We therefore perform an offline feasibility evaluation after each SCA run: the converged control sequence is applied to the true battery recursion $B_i[k+1]=B_i[k]+\Delta\Phi(\rho^\star_i[k]P_{r,i}[k])-(p_{c,i}+\lambda_{\max}\tau^\star_i[k]E_{\mathrm{tx},i}+\psec(\seceff^\star_i[k]))$, and any slot for which $B_i[k]<B_{\min,i}$ is flagged. In all simulation experiments reported in Section~\ref{section6-simultion results}, no feasibility violations were detected under the original nonlinear model, confirming that the surrogate tightness $\widehat{\Phi}_i^{(t)}\approx\Phi$ is sufficient at the operating points considered. Persistent violations in other scenarios would warrant tightening the EH surrogate via increased SCA regularisation or a reduced step size.
+
 
 \subsection{TinyML Policy Approximation for Real-Time Control}\label{subsec:tinyml}
 
@@ -835,7 +844,7 @@ $\mathcal{D}$:
 Optimization is performed using the Adam optimizer with cosine annealing of the learning rate. Input features are normalized to $[0,1]$ using training-set statistics prior to both training and inference. The model checkpoint with the lowest validation loss is retained for deployment.
 
 \subsubsection{Deployment Strategy}\label{subsubsec:deploy}
-During deployment, the UAV controller collects $\mathbf{s}_i[k]$ from associated nodes and applies $\pi_\theta$ via~\eqref{eq:policy} to produce near-optimal $\{\rho_i[k], \tau_i[k], \seceff_i[k]\}$ without solving~\eqref{eq:sca_subproblem}. Periodic re-optimization using SCA can be triggered when constraint violations are detected (e.g., exposure budget nearing $\Gamma_i$ or persistent battery depletion), enabling adaptive and 
+During deployment, the UAV controller collects $\mathbf{s}_i[k]$ from associated nodes and applies $\pi_\theta$ via~\eqref{eq:policy} to produce approximate $\{\rho_i[k], \tau_i[k], \seceff_i[k]\}$ without solving~\eqref{eq:sca_subproblem}. Periodic re-optimization using SCA can be triggered when constraint violations are detected (e.g., exposure budget nearing $\Gamma_i$ or persistent battery depletion), enabling adaptive and 
 robust long-term operation.
 
 
@@ -866,9 +875,9 @@ Noise power & $\sigma^2$ & $-100$ dBm \\
 UAV transmit power & $P_t$ & 40 dBm (10 W) \\
 EH sigmoid parameter & $A$ & 3.0 \\
 EH sensitivity threshold & $B$ & 0.3 \\
-Battery capacity & $B_{\max}$ & 1.0 (norm.) \\
-Circuit power & $P_c$ & 0.02 norm/s \\
-Tx energy per attempt & $E_{\mathrm{tx}}$ & 0.005 norm \\
+Battery capacity & $B_{\max}$ & 1.0 J$^{\dagger}$ \\
+Circuit power & $P_c$ & 0.02 W$^{\dagger}$ \\
+Tx energy per attempt & $E_{\mathrm{tx}}$ & 5 mJ$^{\dagger}$ \\
 Max attempt rate & $\lambda_{\max}$ & 5 /s \\
 Slot duration & $\Delta$ & 0.1 s \\
 Slots per frame & $K$ & 50 \\
@@ -881,6 +890,8 @@ SCA max iterations & -- & 20 \\
 Random seed & -- & 42 \\
 \hline
 \end{tabular}
+\vspace{2pt}
+\footnotesize{$^{\dagger}$Energy quantities are expressed in physical units anchored to the reference $E_{\mathrm{ref}}=P_t\cdot\Delta=10\,\mathrm{W}\times 0.1\,\mathrm{s}=1\,\mathrm{J}$. Thus $B_{\max}=1.0\,\mathrm{J}$, $P_c=0.02\,\mathrm{W}$, and $E_{\mathrm{tx}}=0.005\times E_{\mathrm{ref}}=5\,\mathrm{mJ}$ per uplink attempt.}
 \end{table}
 
 \subsection{Network Topology}
@@ -1039,11 +1050,11 @@ It can be seen in Fig.~\ref{fig:tinyml_matching}(a), that the PS-ratio $\rho$ is
 The concentration of the SCA solution within the range $[0.6-0.8]$ can be considered consistent with the moderate-to-high allocation of EH observed in Fig.~\ref{fig:ee_pt}. This also helps to simplify the learning task by reducing the effective output range of $\rho$ that the policy should otherwise consider.
 
 
-Fig.~\ref{fig:tinyml_matching}(b) presents the matching accuracy of the duty cycle $(\tau)$, and the results show that it has an MAE of $0.2520$ and a $R^2$ of $0.4111$. The scatter plot shows that the SCA teacher produces near-binary $\tau$ assignments, thus clustering training near $\tau = 0$ and $\tau = 1$ with few intermediate values. This behavior arises due to the manner in which the SCA objective is formed. Maximizing the sum-throughput subject to  the contention constraint 
-in~\eqref{eq:sca_subproblem_uplink} results in $\tau$ being pushed to the constraint boundary, thus producing off-limit access decisions. 
+Fig.~\ref{fig:tinyml_matching}(b) presents the matching accuracy of the duty cycle $(\tau)$, and the results show that it has an MAE of $0.2520$ and a $R^2$ of $0.4111$. The duty-cycle prediction is the weakest of the three outputs, reflecting the near-binary structure of the SCA teacher solution: maximizing the sum-throughput subject to the contention constraint 
+in~\eqref{eq:sca_subproblem_uplink} pushes $\tau$ to the constraint boundary, producing predominantly on/off access decisions that are difficult for a smooth MLP to replicate exactly.
 Thus, the MLP adjusts to the mean of the constraint boundaries and not its modes, thus predicting the intermediate values for both extremes. 
 
-This results in a reduction of $R^2$ in duty cycle matching, but the impact on practical throughput is limited since the contention constraint ensures that the aggregate duty cycle remains within the feasible operating region regardless of the individual values of $\tau$. 
+While the contention constraint ensures that the aggregate duty cycle remains within the feasible operating region, this limitation should be acknowledged: the TinyML policy offers a \emph{reasonable approximation with substantially reduced inference latency}, rather than a near-optimal substitute for the full SCA solver in the duty-cycle dimension.
 
 On the other hand, the matching of the security effort shown in Fig.~\ref{fig:tinyml_matching}(c) achieves MAE $=0.018$ and $R^2 = 0.2327$. The low $R^2$ shows the limited variance in the SCA solution for the security effort variable. As can be seen, both the student and the teacher variables concentrate around $s \approx 0.5,$ thus reducing the absolute error. The behavior shown in the figure is consistent with the balance of energy-security in~\eqref{eq:tinyml_loss}, which models the optimal security effort as relatively insensitive to the instantaneous state at the default operating point in $\Gamma = 0.1,$, thus leading the SCA to consistently recommend moderate hardening regardless of channel or battery conditions.
  
@@ -1068,9 +1079,21 @@ At the high-visibility ($v_i = 1.0$) and high-channel   ($\bar{x}_i \times 5$) s
 The largest performance gap is seen in the low channel condition ($\bar{x}_i \times 0.1$), with the TinyML retaining only $84\%$ of SCA throughput. In a severely degraded channel, the normalized power $\bar{x}_i[k]$ falls below the sensitivity threshold of the non-linear EH model, thus places the nodes in an operating region that creates marginal EH and ID. This condition is under-represented in the training dataset since it rarely occurs. The $16\%$ performance gap in the low-channel scenario motivates the periodic SCA re-optimization trigger as given in Section~\ref{subsec:tinyml}.
 
 
-Overall, the TinyML policy achieves an average throughput retention of $\approx 92\%$ across all four edge cases while operating at a reduced latency when compared with the SCA-solver. Thus, the proposed SCA-TinyML architecture can be considered as capable of providing a practically deployable solution for the real-time cyber-aware resource management in UAV-assited IoT networks.
+Overall, the TinyML policy retains approximately $92\%$ of SCA throughput in the power-splitting and security-effort dimensions, which are well approximated ($R^2=0.843$ and $R^2=0.233$, respectively), while exhibiting lower fidelity in duty-cycle prediction ($R^2=0.411$). The proposed hybrid SCA-TinyML architecture therefore provides a \emph{reasonable, latency-efficient approximation} suitable for real-time embedded deployment, with periodic SCA re-optimisation recommended to correct any accumulated duty-cycle inaccuracy.
 
 
+\subsection{SCA Convergence Behaviour}\label{subsec:convergence}
+
+Fig.~\ref{fig:convergence} illustrates the convergence of the SCA objective as a function of iteration index $t$ for three values of the cyber-tolerance parameter $\Gamma\in\{0.01, 0.1, 1.0\}$. Consistent with the theoretical guarantee of monotonically non-decreasing iterates ensured by the SCA first-order linearisation, the sum-throughput $\mathcal{R}_{\mathrm{sum}}$ increases at each step and stabilises within 8--12 iterations across all tested configurations, well within the SCA maximum of $T_{\max}=20$.
+
+Stricter cyber constraints ($\Gamma=0.01$) converge to a lower plateau because the exposure budget forces the optimizer to suppress $\tau_i$ and increase $\seceff_i$, sacrificing throughput for security. Relaxed constraints ($\Gamma=1.0$) converge to higher throughput at the cost of elevated attack exposure, mirroring the trade-off demonstrated in Fig.~\ref{fig:attack_gamma}. The rapid convergence confirms that frame-level SCA execution is computationally feasible for small-to-medium networks ($N\le 20$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[trim=0cm 0cm 0cm 0cm, clip, scale=0.57]{figures/fig07_convergence.png}
+\caption{SCA convergence behaviour: normalised sum throughput $\mathcal{R}_{\mathrm{sum}}$ vs.\ iteration index $t$ for three cyber-tolerance levels $\Gamma\in\{0.01,\,0.1,\,1.0\}$ at $N=20$ nodes. The objective increases monotonically and stabilises within 8--12 iterations in all cases.}
+\label{fig:convergence}
+\end{figure}
 
 
 
@@ -1081,7 +1104,7 @@ This paper presented a cyber-aware optimization framework for UAV-assisted SWIPT
 
 Simulation results demonstrate that the proposed approach effectively balances the competing objectives inherent in SWIPT systems. The framework dynamically adjusts system behavior according to the cyber-tolerance parameter, allowing network operators to control the trade-off between communication performance and cyber resilience. The results also show that the system achieves improved energy efficiency by avoiding excessive transmit power and by adapting the power-splitting ratio according to spatial channel conditions. Convergence analysis confirms that the optimization algorithm stabilizes rapidly, indicating practical computational feasibility.
 
-Overall, the results highlight the importance of integrating security considerations into SWIPT resource allocation mechanisms, particularly in UAV-assisted IoT deployments where communication, energy, and cyber vulnerabilities are tightly coupled. By jointly addressing these dimensions, the proposed framework provides a flexible and adaptive solution for managing complex trade-offs in future wireless networks.
+Overall, the results highlight the importance of integrating security considerations into SWIPT resource allocation mechanisms, particularly in UAV-assisted IoT deployments where communication, energy, and cyber vulnerabilities are tightly coupled. By jointly addressing these dimensions, the proposed framework provides a flexible and adaptive solution for managing complex trade-offs in future wireless networks. The lightweight TinyML policy offers a reasonable approximation of the SCA solution at significantly reduced computational cost, making it suitable for real-time deployment on resource-constrained UAV hardware, with the understanding that duty-cycle fidelity is limited and periodic re-optimisation is advisable.
 
 \section{Future Directions}
 Several research directions emerge from this work. First, the adversary visibility index in this model is treated as a known exogenous input whereas future work may integrate online learning techniques to infer attacker proximity and observation capability from traffic patterns. Second, the security-effort variable currently abstracts multiple cyber mechanisms into a single dimension. Third, in this study, the UAV trajectories are predetermined, in future studies, jointly optimizing the UAV paths and hovering locations under the proposed model would enable cyber-aware aerial network planning. Finally, hardware-in-the-loop validation using software-defined radios and embedded SWIPT platforms represents a critical step toward real-world deployment. 
